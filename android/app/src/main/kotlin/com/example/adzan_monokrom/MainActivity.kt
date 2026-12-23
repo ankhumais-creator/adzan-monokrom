@@ -9,6 +9,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import com.example.adzan_monokrom.helpers.AdzanPrefs
 import com.example.adzan_monokrom.helpers.NotificationHelper
+import com.example.adzan_monokrom.helpers.Statistik
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -80,6 +81,11 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        Statistik.catat(this)
     }
 
     override fun onDestroy() {

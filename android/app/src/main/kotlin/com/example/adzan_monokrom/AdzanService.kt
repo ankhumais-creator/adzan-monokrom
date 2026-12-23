@@ -10,6 +10,7 @@ import androidx.core.app.ServiceCompat
 import com.example.adzan_monokrom.helpers.AdzanPrefs
 import com.example.adzan_monokrom.helpers.AudioHelper
 import com.example.adzan_monokrom.helpers.NotificationHelper
+import com.example.adzan_monokrom.helpers.Statistik
 import com.example.adzan_monokrom.helpers.VibrationHelper
 import com.example.adzan_monokrom.helpers.WakeLockHelper
 import kotlinx.coroutines.CoroutineScope
@@ -133,6 +134,8 @@ class AdzanService : Service() {
                     volumePercent = volumePercent,
                     vibrationEnabled = vibrationEnabled,
                 )
+                // Adzan dipakai tanpa dibuka, jadi adzan sungguhan juga dihitung.
+                if (!isTest) Statistik.catat(this)
             }
             ACTION_STOP_ADZAN, ACTION_STOP_SOUND -> {
                 Log.d(TAG, "Command: $action")

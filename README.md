@@ -36,6 +36,7 @@ Menggunakan arsitektur native Kotlin yang hemat baterai dan tidak bergantung pad
 - **Kompas Kiblat + Haptic Qibla Lock**: Arah kiblat berdasarkan koordinat GPS/manual, panduan arah putar (`Putar ke kanan/kiri X°`), **Qibla Lock** dengan getar haptic & glow saat presisi (±3° dengan hysteresis ±5°), serta **Indikator Kalibrasi Magnetometer** dengan panduan gerak angka 8 saat akurasi sensor rendah.
 - **Tasbih Digital**: Counter dengan target 33/set, getar haptic, dan tombol reset.
 - **Ayat Harian**: Ayat acak Al-Qur'an (Arab + terjemahan Indonesia) dengan fallback offline.
+- **Hitungan Pemakaian**: Aplikasi mengirim hitungan tanpa identitas ke api.kodokapp.com (pertama dipakai, per hari, per bulan, dan setelah 7 hari), beserta merek HP, versi Android, dan versi aplikasi. Build debug tidak mengirim.
 - **Swipe Navigation**: Navigasi geser antar tampilan Jam ↔ Kompas Kiblat ↔ Tasbih.
 
 ## Arsitektur
