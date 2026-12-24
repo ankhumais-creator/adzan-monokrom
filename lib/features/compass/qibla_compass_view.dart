@@ -215,7 +215,7 @@ class _QiblaCompassViewState extends State<QiblaCompassView> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'Sensor perlu kalibrasi • Ketuk panduan',
+                          'Sensor perlu dikalibrasi • Pencet buat panduan',
                           style: tokens.bodyStyle(
                             color: tokens.isDark ? Colors.amber.shade200 : Colors.amber.shade900,
                             fontSize: 11.5,
@@ -234,7 +234,7 @@ class _QiblaCompassViewState extends State<QiblaCompassView> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 32),
                   child: Text(
-                    'Sensor kompas tidak tersedia di perangkat ini',
+                    'Perangkat ini nggak punya sensor kompas',
                     style: tokens.bodyStyle(
                       color: tokens.textSecondary,
                       fontSize: 14,
@@ -469,8 +469,8 @@ class _QiblaCompassViewState extends State<QiblaCompassView> {
         ),
         content: Text(
           '1. Jauhkan HP dari casing magnet, speaker, atau benda logam.\n'
-          '2. Pegang HP dan gerakkan membentuk pola angka 8 di udara sebanyak 2–3 kali.\n'
-          '3. Posisikan HP datar saat membidik arah Kiblat.',
+          '2. Pegang HP, gerakkan membentuk angka 8 di udara 2–3 kali.\n'
+          '3. HP-nya datar ya, pas nyari arah Kiblat.',
           style: tokens.bodyStyle(
             color: tokens.textSecondary,
             fontSize: 13.5,
@@ -481,7 +481,7 @@ class _QiblaCompassViewState extends State<QiblaCompassView> {
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(
-              'MENGERTI',
+              'OKE',
               style: tokens.headingStyle(
                 color: tokens.accent,
                 fontSize: 12,

@@ -35,7 +35,7 @@ class NotificationHelper(private val context: Context) {
                     "Adzan & Waktu Sholat",
                     NotificationManager.IMPORTANCE_HIGH,
                 ).apply {
-                    description = "Notifikasi alarm waktu sholat dan pemutaran adzan"
+                    description = "Notifikasi waktu sholat dan suara adzan"
                     setShowBadge(false)
                     setSound(null, null) // Audio dikelola langsung oleh AudioHelper (USAGE_ALARM)
                     enableVibration(false) // Getar dikelola langsung oleh VibrationHelper
@@ -54,13 +54,13 @@ class NotificationHelper(private val context: Context) {
         val body =
             when {
                 isTest && isPlayingAudio ->
-                    "Memutar tes suara adzan • Ketuk Hentikan Adzan untuk berhenti"
+                    "Lagi tes suara adzan • Ketuk Hentikan Adzan buat berhenti"
                 isTest ->
-                    "Tes notifikasi & getar aktif (suara adzan sedang dimatikan)"
+                    "Tes notifikasi & getar (suara adzan lagi dimatikan)"
                 isPlayingAudio ->
-                    "Saatnya menunaikan sholat $prayerName • Ketuk untuk membuka"
+                    "Waktunya sholat $prayerName • Ketuk buat buka"
                 else ->
-                    "Saatnya menunaikan sholat $prayerName"
+                    "Waktunya sholat $prayerName"
             }
 
         val builder =
@@ -93,9 +93,9 @@ class NotificationHelper(private val context: Context) {
         val title = if (isTest) "Tes Adzan Selesai" else "Waktu $prayerName Telah Tiba"
         val body =
             if (isTest) {
-                "Notifikasi & audio adzan berfungsi dengan baik"
+                "Notifikasi dan suara adzan aman"
             } else {
-                "Saatnya menunaikan sholat $prayerName"
+                "Waktunya sholat $prayerName"
             }
         val notification =
             NotificationCompat.Builder(context, CHANNEL_ID)

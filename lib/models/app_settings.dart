@@ -37,12 +37,12 @@ class AppSettings {
     {
       'id': AppThemeIds.monochrome,
       'name': 'Monokrom Obsidian',
-      'description': 'Hitam pekat OLED minimalis & elegan',
+      'description': 'Hitam pekat, polos',
     },
     {
       'id': AppThemeIds.sakuraIslamic,
       'name': 'Sakura Islami (Adaptive)',
-      'description': 'Kelopak sakura + kaligrafi Kufi adaptif 4 fase waktu sholat',
+      'description': 'Kelopak sakura dan kaligrafi Kufi, ganti suasana di 4 waktu sholat',
     },
   ];
 

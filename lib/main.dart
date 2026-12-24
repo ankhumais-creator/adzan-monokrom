@@ -8,6 +8,7 @@ import 'package:permission_handler/permission_handler.dart';
 // Core services & Theme
 import 'core/theme/app_theme.dart';
 import 'services/adzan_channel.dart';
+import 'services/kabar_versi.dart';
 
 // Models
 import 'models/app_settings.dart';
@@ -21,6 +22,8 @@ import 'providers/prayer_provider.dart';
 import 'widgets/particle_background.dart';
 import 'widgets/sakura_islamic_backdrop.dart';
 import 'widgets/loading_widget.dart';
+import 'widgets/popup_donasi.dart';
+import 'widgets/baris_kabar_versi.dart';
 
 // Features
 import 'features/home/clock_view.dart';
@@ -100,6 +103,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   // Live native Adzan playback status (for explicit in-app Stop banner)
   NativeAdzanStatus _adzanStatus = const NativeAdzanStatus(isPlaying: false);
 
+  // Popup donasi menunggu sampai status adzan sudah diketahui
+  final PopupDonasi _popupDonasi = PopupDonasi();
+  bool _statusAdzanDiketahui = false;
+  String? _versiBaru;
+
   // Animation Controllers
   late AnimationController _breathingController;
   late Animation<double> _breathingAnimation;
@@ -118,8 +126,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     AdzanChannel.setAdzanStateListener((status) {
       if (!mounted) return;
       setState(() => _adzanStatus = status);
+      _perbaruiPopup();
     });
     _syncAdzanStatus();
+    _cekVersi();
 
     _pageController = PageController(initialPage: _viewMode);
     _initBreathingAnimation();
@@ -141,12 +151,29 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     final status = await AdzanChannel.getAdzanStatus();
     if (!mounted) return;
     setState(() => _adzanStatus = status);
+    _statusAdzanDiketahui = true;
+    _perbaruiPopup();
+  }
+
+  /// Popup donasi tidak boleh menutupi tombol berhenti: ditutup selama adzan berbunyi.
+  void _perbaruiPopup() {
+    _popupDonasi.perbarui(
+      context,
+      boleh: !_isLoading && _errorMessage == null && _statusAdzanDiketahui && !_adzanStatus.isPlaying,
+    );
+  }
+
+  Future<void> _cekVersi() async {
+    final versi = await cekVersiBaru();
+    if (!mounted || versi == null) return;
+    setState(() => _versiBaru = versi);
   }
 
   Future<void> _stopActiveAdzan() async {
     await AdzanChannel.stopService();
     if (!mounted) return;
     setState(() => _adzanStatus = const NativeAdzanStatus(isPlaying: false));
+    _perbaruiPopup();
   }
 
   void _initBreathingAnimation() {
@@ -230,6 +257,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
 
       if (!mounted) return;
       setState(() => _isLoading = false);
+      _perbaruiPopup();
     } catch (e) {
       debugPrint('Init error: $e');
       if (!mounted) return;
@@ -260,7 +288,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       ),
     );
 
-    if (result == null || !mounted) return;
+    if (!mounted) return;
+    _perbaruiPopup();
+    if (result == null) return;
 
     await settingsProvider.updateSettings(result);
 
@@ -437,6 +467,15 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
             // Live Adzan Playing Banner (explicit user-controlled stop)
             if (_adzanStatus.isPlaying) _buildAdzanPlayingBanner(tokens),
 
+            if (_versiBaru != null && !_adzanStatus.isPlaying)
+              BarisKabarVersi(
+                versi: _versiBaru!,
+                onTutup: () {
+                  tutupKabarVersi(_versiBaru!);
+                  setState(() => _versiBaru = null);
+                },
+              ),
+
             // Main View - PageView for swipe navigation
             Expanded(
               child: ClipRect(
@@ -493,7 +532,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     final label = isTest
         ? 'TES ADZAN BERJALAN'
         : rawName.isNotEmpty
-            ? 'ADZAN ${rawName.toUpperCase()} BERKUMANDANG'
+            ? 'ADZAN ${rawName.toUpperCase()}'
             : 'ADZAN BERKUMANDANG';
 
     return Container(

@@ -159,29 +159,29 @@ void main() {
       await tester.pump();
 
       // Initially hidden before first event
-      expect(find.text('Sensor perlu kalibrasi • Ketuk panduan'), findsNothing);
+      expect(find.text('Sensor perlu dikalibrasi • Pencet buat panduan'), findsNothing);
 
       // Low accuracy (45°) shows warning pill
       controller.add(CompassEvent.fromList([200.0, 200.0, 45.0]));
       await tester.pumpAndSettle();
-      expect(find.text('Sensor perlu kalibrasi • Ketuk panduan'), findsOneWidget);
+      expect(find.text('Sensor perlu dikalibrasi • Pencet buat panduan'), findsOneWidget);
       expect(find.text('Heading: 200° • Akurasi: Rendah'), findsOneWidget);
 
       // Tap warning pill -> opens figure-8 calibration dialog
-      await tester.tap(find.text('Sensor perlu kalibrasi • Ketuk panduan'));
+      await tester.tap(find.text('Sensor perlu dikalibrasi • Pencet buat panduan'));
       await tester.pumpAndSettle();
       expect(find.text('KALIBRASI KOMPAS'), findsOneWidget);
-      expect(find.textContaining('pola angka 8'), findsOneWidget);
+      expect(find.textContaining('membentuk angka 8'), findsOneWidget);
 
       // Dismiss dialog
-      await tester.tap(find.text('MENGERTI'));
+      await tester.tap(find.text('OKE'));
       await tester.pumpAndSettle();
       expect(find.text('KALIBRASI KOMPAS'), findsNothing);
 
       // High accuracy (15°) hides warning pill again
       controller.add(CompassEvent.fromList([200.0, 200.0, 15.0]));
       await tester.pumpAndSettle();
-      expect(find.text('Sensor perlu kalibrasi • Ketuk panduan'), findsNothing);
+      expect(find.text('Sensor perlu dikalibrasi • Pencet buat panduan'), findsNothing);
     });
   });
 }

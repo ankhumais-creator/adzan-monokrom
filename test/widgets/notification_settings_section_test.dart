@@ -80,7 +80,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
 
       expect(
-        find.text('Notifikasi sudah dikonfigurasi dengan optimal'),
+        find.text('Notifikasi sudah beres diatur'),
         findsOneWidget,
       );
     });

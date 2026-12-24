@@ -114,7 +114,7 @@ class _NotificationSettingsSectionState extends State<NotificationSettingsSectio
           ),
           const SizedBox(height: 12),
           Text(
-            'Untuk memastikan notifikasi waktu sholat berjalan tepat waktu, mohon aktifkan pengaturan berikut:',
+            'Biar notifikasi sholat tepat waktu, nyalakan ini:',
             style: tokens.bodyStyle(
               color: tokens.textSecondary,
               fontSize: 13,
@@ -128,7 +128,7 @@ class _NotificationSettingsSectionState extends State<NotificationSettingsSectio
               tokens: tokens,
               icon: Icons.battery_saver,
               title: 'Penghemat Baterai',
-              description: 'Izinkan aplikasi berjalan di latar belakang',
+              description: 'Izinkan aplikasi jalan di latar belakang',
               status: 'Belum Diizinkan',
               statusColor: errorColor,
               onTap: () async {
@@ -144,7 +144,7 @@ class _NotificationSettingsSectionState extends State<NotificationSettingsSectio
               tokens: tokens,
               icon: Icons.alarm,
               title: 'Alarm Tepat Waktu',
-              description: 'Izinkan alarm untuk waktu yang tepat',
+              description: 'Izinkan alarm biar waktunya tepat',
               status: 'Belum Diizinkan',
               statusColor: errorColor,
               onTap: () async {
@@ -208,7 +208,7 @@ class _NotificationSettingsSectionState extends State<NotificationSettingsSectio
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Notifikasi sudah dikonfigurasi dengan optimal',
+              'Notifikasi sudah beres diatur',
               style: tokens.bodyStyle(
                 color: tokens.textSecondary,
                 fontSize: 13,

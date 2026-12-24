@@ -231,7 +231,7 @@ class _FullScreenAdzanPageState extends State<FullScreenAdzanPage>
                             .scaleXY(begin: 1.2, end: 0.8, duration: 500.ms),
                         const SizedBox(width: 12),
                         Text(
-                          'Adzan sedang diputar...',
+                          'Adzan lagi diputar...',
                           style: tokens.bodyStyle(
                             color: tokens.textSecondary,
                             fontSize: 14,

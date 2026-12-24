@@ -57,7 +57,7 @@ class LocationProvider extends ChangeNotifier {
       // Check if location service is enabled
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        throw Exception('GPS tidak aktif. Mohon aktifkan lokasi.');
+        throw Exception('GPS mati. Aktifkan lokasi dulu.');
       }
 
       // Check permission
@@ -70,7 +70,7 @@ class LocationProvider extends ChangeNotifier {
       }
 
       if (permission == LocationPermission.deniedForever) {
-        throw Exception('Izin lokasi ditolak permanen. Buka pengaturan untuk mengaktifkan.');
+        throw Exception('Izin lokasi ditolak permanen. Nyalakan lewat pengaturan HP.');
       }
 
       // Get position

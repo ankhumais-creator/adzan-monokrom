@@ -1,11 +1,12 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:geocoding/geocoding.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../models/app_settings.dart';
 import '../../services/adzan_channel.dart';
+import '../../services/kabar_versi.dart';
+import '../../services/tautan.dart';
 import '../../widgets/sakura_islamic_backdrop.dart';
 import 'notification_settings_section.dart';
 
@@ -70,14 +71,14 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
       setState(() => _isTestingAdzan = true);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Tes Adzan berjalan — Anda dapat menghentikan dari sini atau dari notifikasi.'),
+          content: Text('Tes Adzan lagi jalan. Bisa dihentikan dari sini atau dari notifikasi.'),
           duration: Duration(seconds: 3),
         ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Tes Adzan native hanya tersedia di perangkat Android.'),
+          content: Text('Tes Adzan cuma bisa di HP Android.'),
           duration: Duration(seconds: 2),
         ),
       );
@@ -190,7 +191,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                     tokens: tokens,
                     icon: Icons.volume_up_rounded,
                     title: 'Suara Adzan',
-                    subtitle: 'Putar suara adzan saat waktu sholat',
+                    subtitle: 'Putar suara adzan pas waktu sholat',
                     value: _settings.adzanSoundEnabled,
                     onChanged: (value) {
                       setState(() => _settings.adzanSoundEnabled = value);
@@ -213,7 +214,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                     tokens: tokens,
                     icon: Icons.vibration_rounded,
                     title: 'Getar',
-                    subtitle: 'Aktifkan getar saat adzan, kompas, dan tasbih',
+                    subtitle: 'Aktifkan getar pas adzan, kompas, dan tasbih',
                     value: _settings.vibrationEnabled,
                     onChanged: (value) {
                       setState(() => _settings.vibrationEnabled = value);
@@ -272,7 +273,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                     tokens: tokens,
                     icon: Icons.notifications_rounded,
                     title: 'Notifikasi Waktu Sholat',
-                    subtitle: 'Tampilkan notifikasi saat waktu sholat',
+                    subtitle: 'Tampilkan notifikasi pas waktu sholat',
                     value: _settings.notificationEnabled,
                     onChanged: (value) {
                       setState(() => _settings.notificationEnabled = value);
@@ -294,7 +295,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                     tokens: tokens,
                     icon: Icons.location_on_rounded,
                     title: 'Lokasi Manual',
-                    subtitle: 'Gunakan lokasi yang dipilih, bukan GPS',
+                    subtitle: 'Pakai lokasi pilihan, bukan GPS',
                     value: _settings.useManualLocation,
                     onChanged: (value) {
                       setState(() => _settings.useManualLocation = value);
@@ -351,31 +352,9 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 _buildSectionTitle(tokens, 'DUKUNG PENGEMBANG'),
                 const SizedBox(height: 12),
                 _buildSettingsCard(tokens, [
-                  ListTile(
-                    onTap: () async {
-                      final uri = Uri.parse('https://saweria.co/ankhumais');
-                      if (await canLaunchUrl(uri)) {
-                        await launchUrl(uri, mode: LaunchMode.externalApplication);
-                      }
-                    },
-                    leading: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: tokens.surfaceElevated,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(Icons.favorite_outline, color: Colors.redAccent, size: 20),
-                    ),
-                    title: Text(
-                      'Berikan Hadiah',
-                      style: tokens.bodyStyle(color: tokens.textPrimary, fontSize: 14),
-                    ),
-                    subtitle: Text(
-                      'Bantu pengembangan aplikasi ini',
-                      style: tokens.bodyStyle(color: tokens.textMuted, fontSize: 12),
-                    ),
-                    trailing: Icon(Icons.open_in_new, color: tokens.textMuted, size: 18),
-                  ),
+                  _buildLinkTile(tokens, Icons.volunteer_activism_outlined, 'Dukung pakai donasi', alamatDukung),
+                  Divider(color: tokens.border, height: 1),
+                  _buildLinkTile(tokens, Icons.chat_bubble_outline, 'Kirim saran', alamatSaran(versiAplikasi)),
                 ]),
 
                 const SizedBox(height: 32),
@@ -398,7 +377,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                       style: tokens.bodyStyle(color: tokens.textPrimary, fontSize: 14),
                     ),
                     subtitle: Text(
-                      'Versi 1.0.0',
+                      'Versi $versiAplikasi',
                       style: tokens.bodyStyle(color: tokens.textMuted, fontSize: 12),
                     ),
                   ),
@@ -573,7 +552,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
               Icon(Icons.auto_awesome, size: 14, color: tokens.accent),
               const SizedBox(width: 6),
               Text(
-                'PREVIEW 4 FASE ADAPTIF',
+                'PRATINJAU 4 SUASANA',
                 style: tokens.headingStyle(
                   color: tokens.textSecondary,
                   fontSize: 11,
@@ -679,7 +658,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
           ),
           const SizedBox(height: 8),
           Text(
-            'Hanya untuk pratinjau — saat disimpan, tema tetap berubah otomatis mengikuti waktu sholat.',
+            'Ini cuma pratinjau. Kalau disimpan, temanya ganti otomatis ikut waktu sholat.',
             style: tokens.bodyStyle(
               color: tokens.textMuted,
               fontSize: 11,
@@ -687,6 +666,22 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildLinkTile(AppThemeTokens tokens, IconData icon, String title, String alamat) {
+    return ListTile(
+      onTap: () => bukaTautan(alamat),
+      leading: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: tokens.surfaceElevated,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(icon, color: tokens.textSecondary, size: 20),
+      ),
+      title: Text(title, style: tokens.bodyStyle(color: tokens.textPrimary, fontSize: 14)),
+      trailing: Icon(Icons.open_in_new, color: tokens.textMuted, size: 18),
     );
   }
 
@@ -971,7 +966,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                       Padding(
                         padding: const EdgeInsets.all(16),
                         child: Text(
-                          'Ketik nama kota dan tekan Enter untuk mencari',
+                          'Ketik nama kota lalu pencet Enter buat cari',
                           style: tokens.bodyStyle(color: tokens.textMuted, fontSize: 12),
                           textAlign: TextAlign.center,
                         ),

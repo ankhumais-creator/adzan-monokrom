@@ -89,7 +89,7 @@ class TasbihView extends StatelessWidget {
           const SizedBox(height: 48),
 
           Text(
-            'Tap di mana saja untuk menghitung',
+            'Pencet di mana aja buat hitung',
             style: tokens.bodyStyle(
               color: tokens.textMuted,
               fontSize: 12,

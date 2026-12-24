@@ -116,7 +116,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('Yozakura • Malam'), findsOneWidget);
-      expect(find.text('PREVIEW 4 FASE ADAPTIF'), findsOneWidget);
+      expect(find.text('PRATINJAU 4 SUASANA'), findsOneWidget);
       expect(find.text('Auto'), findsOneWidget);
       expect(find.text('Fajar'), findsOneWidget);
       expect(find.text('Siang'), findsOneWidget);
