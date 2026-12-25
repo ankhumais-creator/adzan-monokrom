@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../../core/bahasa.dart';
 import '../../core/theme/app_theme.dart';
 
 /// Clock view showing countdown to next prayer time
@@ -56,7 +57,7 @@ class _ClockViewState extends State<ClockView> with SingleTickerProviderStateMix
       children: [
         // Next Prayer Name with Glow / Modern Kufi in Sakura theme
         Text(
-          widget.nextPrayer.toUpperCase(),
+          namaSholat(widget.nextPrayer).toUpperCase(),
           style: tokens.headingStyle(
             color: tokens.isSakura ? tokens.accent : tokens.textPrimary,
             fontSize: tokens.isSakura ? 20 : 16,
@@ -87,11 +88,11 @@ class _ClockViewState extends State<ClockView> with SingleTickerProviderStateMix
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _buildTimeUnit(tokens, hours.toString().padLeft(2, '0'), 'JAM'),
+              _buildTimeUnit(tokens, hours.toString().padLeft(2, '0'), t('JAM', 'HOURS')),
               _buildSeparator(tokens),
-              _buildTimeUnit(tokens, minutes.toString().padLeft(2, '0'), 'MENIT'),
+              _buildTimeUnit(tokens, minutes.toString().padLeft(2, '0'), t('MENIT', 'MINUTES')),
               _buildSeparator(tokens),
-              _buildTimeUnit(tokens, seconds.toString().padLeft(2, '0'), 'DETIK'),
+              _buildTimeUnit(tokens, seconds.toString().padLeft(2, '0'), t('DETIK', 'SECONDS')),
             ],
           ),
         ),
@@ -99,7 +100,7 @@ class _ClockViewState extends State<ClockView> with SingleTickerProviderStateMix
         const SizedBox(height: 16),
 
         Text(
-          'menuju waktu sholat',
+          t('menuju waktu sholat', 'until prayer time'),
           style: tokens.bodyStyle(
             color: tokens.textMuted,
             fontSize: 12,

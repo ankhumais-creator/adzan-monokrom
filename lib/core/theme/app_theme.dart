@@ -2,6 +2,8 @@ import 'package:adhan/adhan.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../bahasa.dart';
+
 /// Bundled offline font family names registered in `pubspec.yaml`.
 class AppFontFamilies {
   static const String inter = 'Inter';
@@ -90,6 +92,15 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
   });
 
   bool get isDark => brightness == Brightness.dark;
+
+  /// [phaseLabel] dalam bahasa yang sedang dipakai.
+  String get labelSuasana => switch (phaseLabel) {
+        'Asa-zakura • Fajar' => t('Asa-zakura • Fajar', 'Asa-zakura • Dawn'),
+        'Haru • Siang' => t('Haru • Siang', 'Haru • Day'),
+        'Yūyake • Senja' => t('Yūyake • Senja', 'Yūyake • Dusk'),
+        'Yozakura • Malam' => t('Yozakura • Malam', 'Yozakura • Night'),
+        _ => phaseLabel,
+      };
 
   /// Safe lookup that falls back to monochrome tokens for standalone widget tests.
   static AppThemeTokens of(BuildContext context) {

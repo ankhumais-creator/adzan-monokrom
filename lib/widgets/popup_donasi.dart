@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/bahasa.dart';
 import '../core/theme/app_theme.dart';
 import '../services/tautan.dart';
 
@@ -16,8 +17,9 @@ class PopupDonasi {
   /// Panggil setiap keadaan layar berubah. [boleh] = false menutup popup yang sedang tampil
   /// (supaya tombol berhenti adzan terlihat); popup muncul lagi begitu boleh.
   Future<void> perbarui(BuildContext context, {required bool boleh}) async {
-    _boleh = boleh;
-    if (!boleh) {
+    // Donasi cuma lewat QRIS: di versi Inggris popup nggak pernah muncul.
+    _boleh = boleh && !inggris;
+    if (!_boleh) {
       _tutup();
       return;
     }

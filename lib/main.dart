@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 // Core services & Theme
+import 'core/bahasa.dart';
 import 'core/theme/app_theme.dart';
 import 'services/adzan_channel.dart';
 import 'services/kabar_versi.dart';
@@ -34,6 +35,9 @@ import 'features/settings/settings_page.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Bahasa ditentukan sisi native, sebelum ada teks yang tampil.
+  await muatBahasa();
+
   // Request notification permission (Android 13+)
   await Permission.notification.request();
 
@@ -57,28 +61,33 @@ class AdzanMonokromApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => LocationProvider()),
         ChangeNotifierProvider(create: (_) => PrayerProvider()),
       ],
-      child: Consumer2<SettingsProvider, PrayerProvider>(
-        builder: (context, settingsProvider, prayerProvider, _) {
-          final phase = resolvePrayerPhase(
-            now: DateTime.now(),
-            prayerTimes: prayerProvider.prayerTimes,
-          );
-          final themeData = AppThemes.buildTheme(
-            themeId: settingsProvider.settings.themeId,
-            phase: phase,
-          );
-          final tokens = themeData.extension<AppThemeTokens>() ?? AppThemes.monochromeTokens;
+      child: ValueListenableBuilder<bool>(
+        valueListenable: bahasaPohon,
+        builder: (context, kunciBahasa, _) => Consumer2<SettingsProvider, PrayerProvider>(
+          builder: (context, settingsProvider, prayerProvider, _) {
+            final phase = resolvePrayerPhase(
+              now: DateTime.now(),
+              prayerTimes: prayerProvider.prayerTimes,
+            );
+            final themeData = AppThemes.buildTheme(
+              themeId: settingsProvider.settings.themeId,
+              phase: phase,
+            );
+            final tokens = themeData.extension<AppThemeTokens>() ?? AppThemes.monochromeTokens;
 
-          return AnnotatedRegion<SystemUiOverlayStyle>(
-            value: tokens.systemOverlayStyle,
-            child: MaterialApp(
-              title: 'Adzan Monokrom',
-              debugShowCheckedModeBanner: false,
-              theme: themeData,
-              home: const HomePage(),
-            ),
-          );
-        },
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value: tokens.systemOverlayStyle,
+              child: MaterialApp(
+                // Ganti bahasa = semua halaman dibangun ulang dari nol.
+                key: ValueKey(kunciBahasa),
+                title: 'Adzan Monokrom',
+                debugShowCheckedModeBanner: false,
+                theme: themeData,
+                home: const HomePage(),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -99,6 +108,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   // Loading & Error States
   bool _isLoading = true;
   String? _errorMessage;
+
+  // HomePage yang sedang memegang pendengar status adzan.
+  static _HomePageState? _pendengar;
 
   // Live native Adzan playback status (for explicit in-app Stop banner)
   NativeAdzanStatus _adzanStatus = const NativeAdzanStatus(isPlaying: false);
@@ -123,6 +135,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     WidgetsBinding.instance.addObserver(this);
 
     // Dengarkan perubahan status AdzanService secara real-time (tanpa auto-stop!)
+    _pendengar = this;
     AdzanChannel.setAdzanStateListener((status) {
       if (!mounted) return;
       setState(() => _adzanStatus = status);
@@ -194,6 +207,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
 
     try {
       // Load settings
+      await settingsProvider.aturMetodeBawaan();
       await settingsProvider.loadSettings();
       final settings = settingsProvider.settings;
 
@@ -214,7 +228,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
           locationProvider.setManualLocation(
             latitude: settings.manualLatitude,
             longitude: settings.manualLongitude,
-            locationName: settings.manualLocationName,
+            locationName: _namaCadangan(settings.manualLocationName),
           );
         }
       }
@@ -289,6 +303,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     );
 
     if (!mounted) return;
+    if (result != null && bahasaPohon.value != inggris) {
+      await settingsProvider.updateSettings(result);
+      // HomePage baru memuat ulang semuanya: teks, lokasi, ayat, dan jadwal adzan.
+      bahasaPohon.value = inggris;
+      return;
+    }
     _perbaruiPopup();
     if (result == null) return;
 
@@ -307,7 +327,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         locationProvider.setManualLocation(
           latitude: result.manualLatitude,
           longitude: result.manualLongitude,
-          locationName: result.manualLocationName,
+          locationName: _namaCadangan(result.manualLocationName),
         );
       }
     }
@@ -341,8 +361,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
 
   @override
   void dispose() {
-    // Lepas observer & listener status adzan saat widget dihancurkan
-    AdzanChannel.setAdzanStateListener(null);
+    // Lepas observer & listener status adzan saat widget dihancurkan.
+    // Saat ganti bahasa, HomePage baru sudah memasang pendengarnya sebelum yang lama dibuang.
+    if (identical(_pendengar, this)) {
+      _pendengar = null;
+      AdzanChannel.setAdzanStateListener(null);
+    }
     WidgetsBinding.instance.removeObserver(this);
     _breathingController.dispose();
     _pageController.dispose();
@@ -448,7 +472,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
                 backgroundColor: tokens.surfaceElevated,
                 foregroundColor: tokens.textPrimary,
               ),
-              child: const Text('Coba Lagi'),
+              child: Text(t('Coba Lagi', 'Try again')),
             ),
           ],
         ),
@@ -529,11 +553,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
   Widget _buildAdzanPlayingBanner(AppThemeTokens tokens) {
     final rawName = _adzanStatus.prayerName.trim();
     final isTest = rawName.toLowerCase().contains('tes');
+    final nama = namaSholat(rawName).toUpperCase();
     final label = isTest
-        ? 'TES ADZAN BERJALAN'
+        ? t('TES ADZAN DIPUTAR', 'TEST ADHAN PLAYING')
         : rawName.isNotEmpty
-            ? 'ADZAN ${rawName.toUpperCase()}'
-            : 'ADZAN BERKUMANDANG';
+            ? t('ADZAN $nama', '$nama ADHAN')
+            : t('ADZAN BERKUMANDANG', 'ADHAN PLAYING');
 
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 0, 20, 10),
@@ -564,7 +589,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
             onPressed: _stopActiveAdzan,
             icon: const Icon(Icons.stop_circle_rounded, size: 17, color: Colors.redAccent),
             label: Text(
-              'HENTIKAN',
+              t('HENTIKAN', 'STOP'),
               style: tokens.headingStyle(
                 color: Colors.redAccent,
                 fontSize: 11,
@@ -593,7 +618,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     PrayerProvider prayerProvider,
   ) {
     final subtitleText = tokens.isSakura && tokens.phaseLabel.isNotEmpty
-        ? '${prayerProvider.hijriDate}  •  ${tokens.phaseLabel}'
+        ? '${prayerProvider.hijriDate}${inggris ? '\n' : '  •  '}${tokens.labelSuasana}'
         : prayerProvider.hijriDate;
 
     return Padding(
@@ -633,8 +658,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
                   style: tokens.bodyStyle(
                     color: tokens.textSecondary,
                     fontSize: 11.5,
-                    letterSpacing: tokens.isSakura ? 0.6 : 1.5,
+                    letterSpacing: inggris ? 0.5 : (tokens.isSakura ? 0.6 : 1.5),
                   ),
+                  // Tanggal Hijriah versi Inggris lebih panjang: di layar 360 dp boleh turun baris.
+                  maxLines: inggris ? 3 : 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
@@ -799,6 +826,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       {'name': 'Isya', 'time': prayerProvider.prayerTimes!.isha},
     ];
 
+    // Versi Inggris ikut format jam HP; versi Indonesia tetap 24 jam.
+    final jam12 = inggris && !MediaQuery.alwaysUse24HourFormatOf(context);
+    final formatJam = jam12 ? DateFormat('h:mm a', lokal) : DateFormat('HH:mm');
+
     const itemWidth = 75.0;
     const itemMargin = 8.0;
     final totalWidth = prayers.length * (itemWidth + itemMargin);
@@ -814,7 +845,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
             return Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: prayers.map((prayer) {
-                return _buildPrayerTimeItem(tokens, prayer, prayerProvider.nextPrayer);
+                return _buildPrayerTimeItem(tokens, prayer, prayerProvider.nextPrayer, formatJam);
               }).toList(),
             );
           } else {
@@ -834,7 +865,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 itemCount: prayers.length,
                 itemBuilder: (context, index) {
-                  return _buildPrayerTimeItem(tokens, prayers[index], prayerProvider.nextPrayer);
+                  return _buildPrayerTimeItem(tokens, prayers[index], prayerProvider.nextPrayer, formatJam);
                 },
               ),
             );
@@ -848,6 +879,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     AppThemeTokens tokens,
     Map<String, dynamic> prayer,
     String nextPrayer,
+    DateFormat formatJam,
   ) {
     final isActive = prayer['name'] == nextPrayer;
     final time = prayer['time'] as DateTime;
@@ -870,7 +902,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
-            prayer['name'] as String,
+            namaSholat(prayer['name'] as String),
             style: tokens.headingStyle(
               color: isActive ? tokens.accent : tokens.textSecondary,
               fontSize: 11,
@@ -879,12 +911,16 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            DateFormat('HH:mm').format(time),
-            style: tokens.bodyStyle(
-              color: isActive ? tokens.textPrimary : tokens.textSecondary,
-              fontSize: 15,
-              fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+          // "12:34 PM" lebih lebar dari "12:34": dikecilkan kalau nggak muat.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              formatJam.format(time),
+              style: tokens.bodyStyle(
+                color: isActive ? tokens.textPrimary : tokens.textSecondary,
+                fontSize: 15,
+                fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+              ),
             ),
           ),
         ],
@@ -892,3 +928,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     ).animate(target: isActive ? 1 : 0).scaleXY(begin: 1.0, end: 1.05, duration: 300.ms);
   }
 }
+
+/// GPS gagal: jadwalnya pakai lokasi cadangan, jadi namanya harus bilang begitu.
+String _namaCadangan(String nama) => t('GPS mati: $nama', 'GPS off: $nama');

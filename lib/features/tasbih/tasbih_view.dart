@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../../core/bahasa.dart';
 import '../../core/theme/app_theme.dart';
 
 /// Tasbih (Digital counter) view for dzikr counting
@@ -29,7 +30,7 @@ class TasbihView extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
-            'DZIKIR',
+            t('DZIKIR', 'DHIKR'),
             style: tokens.headingStyle(
               color: tokens.isSakura ? tokens.accent : tokens.textPrimary,
               fontSize: tokens.isSakura ? 18 : 14,
@@ -89,7 +90,7 @@ class TasbihView extends StatelessWidget {
           const SizedBox(height: 48),
 
           Text(
-            'Pencet di mana aja buat hitung',
+            t('Pencet di mana aja buat hitung', 'Tap anywhere to count'),
             style: tokens.bodyStyle(
               color: tokens.textMuted,
               fontSize: 12,

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:geocoding/geocoding.dart';
 
+import '../../core/bahasa.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/app_settings.dart';
 import '../../services/adzan_channel.dart';
@@ -30,6 +31,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
   late AppSettings _settings;
   PrayerPhase? _previewPhaseOverride; // null = Auto (follows widget.currentPhase)
   bool _isTestingAdzan = false;
+  String _bahasa = pilihanBahasa;
   late final AnimationController _previewBreathController;
   late final Animation<double> _previewBreathAnimation;
 
@@ -70,15 +72,18 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
     if (started) {
       setState(() => _isTestingAdzan = true);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Tes Adzan lagi jalan. Bisa dihentikan dari sini atau dari notifikasi.'),
+        SnackBar(
+          content: Text(t(
+            'Tes Adzan lagi jalan. Bisa dihentikan dari sini atau dari notifikasi.',
+            'Test adhan is playing. Stop it here or from the notification.',
+          )),
           duration: Duration(seconds: 3),
         ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Tes Adzan cuma bisa di HP Android.'),
+        SnackBar(
+          content: Text(t('Tes Adzan cuma bisa di HP Android.', 'Test adhan only works on Android phones.')),
           duration: Duration(seconds: 2),
         ),
       );
@@ -109,7 +114,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
               onPressed: () => Navigator.pop(context),
             ),
             title: Text(
-              'PENGATURAN',
+              t('PENGATURAN', 'SETTINGS'),
               style: tokens.headingStyle(
                 color: tokens.textPrimary,
                 fontSize: 16,
@@ -120,9 +125,12 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
             centerTitle: true,
             actions: [
               TextButton(
-                onPressed: () => Navigator.pop(context, _settings),
+                onPressed: () async {
+                  if (_bahasa != pilihanBahasa) await gantiBahasa(_bahasa);
+                  if (context.mounted) Navigator.pop(context, _settings);
+                },
                 child: Text(
-                  'SIMPAN',
+                  t('SIMPAN', 'SAVE'),
                   style: tokens.headingStyle(
                     color: tokens.accent,
                     fontSize: 12,
@@ -145,7 +153,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
               padding: const EdgeInsets.all(20),
               children: [
                 // Theme Section
-                _buildSectionTitle(tokens, 'TEMA TAMPILAN'),
+                _buildSectionTitle(tokens, t('TEMA TAMPILAN', 'THEME')),
                 const SizedBox(height: 12),
                 _buildThemeSelector(tokens),
                 if (_settings.themeId == AppThemeIds.sakuraIslamic) ...[
@@ -156,7 +164,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 const SizedBox(height: 24),
 
                 // Calculation Method Section
-                _buildSectionTitle(tokens, 'METODE PERHITUNGAN'),
+                _buildSectionTitle(tokens, t('METODE PERHITUNGAN', 'CALCULATION METHOD')),
                 const SizedBox(height: 12),
                 _buildDropdownCard(
                   tokens: tokens,
@@ -170,7 +178,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 const SizedBox(height: 24),
 
                 // Madhab Section
-                _buildSectionTitle(tokens, 'MADHAB'),
+                _buildSectionTitle(tokens, t('MAZHAB (WAKTU ASHAR)', 'ASR TIME')),
                 const SizedBox(height: 12),
                 _buildDropdownCard(
                   tokens: tokens,
@@ -184,14 +192,14 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 const SizedBox(height: 24),
 
                 // Sound & Vibration Section
-                _buildSectionTitle(tokens, 'SUARA & GETAR'),
+                _buildSectionTitle(tokens, t('SUARA & GETAR', 'SOUND & VIBRATION')),
                 const SizedBox(height: 12),
                 _buildSettingsCard(tokens, [
                   _buildSwitchTile(
                     tokens: tokens,
                     icon: Icons.volume_up_rounded,
-                    title: 'Suara Adzan',
-                    subtitle: 'Putar suara adzan pas waktu sholat',
+                    title: t('Suara Adzan', 'Adhan sound'),
+                    subtitle: t('Putar suara adzan pas waktu sholat', 'Play the adhan at prayer time'),
                     value: _settings.adzanSoundEnabled,
                     onChanged: (value) {
                       setState(() => _settings.adzanSoundEnabled = value);
@@ -202,7 +210,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                     _buildSliderTile(
                       tokens: tokens,
                       icon: Icons.tune_rounded,
-                      title: 'Volume Adzan',
+                      title: t('Volume Adzan', 'Adhan volume'),
                       value: _settings.adzanVolume.toDouble(),
                       onChanged: (value) {
                         setState(() => _settings.adzanVolume = value.round());
@@ -213,8 +221,8 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                   _buildSwitchTile(
                     tokens: tokens,
                     icon: Icons.vibration_rounded,
-                    title: 'Getar',
-                    subtitle: 'Aktifkan getar pas adzan, kompas, dan tasbih',
+                    title: t('Getar', 'Vibration'),
+                    subtitle: t('Aktifkan getar pas adzan, kompas, dan tasbih', 'Vibrate for adhan, compass, and tasbih'),
                     value: _settings.vibrationEnabled,
                     onChanged: (value) {
                       setState(() => _settings.vibrationEnabled = value);
@@ -237,8 +245,8 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                           ),
                           label: Text(
                             _isTestingAdzan
-                                ? 'HENTIKAN TES ADZAN'
-                                : 'TES ADZAN & NOTIFIKASI',
+                                ? t('HENTIKAN TES ADZAN', 'STOP TEST ADHAN')
+                                : t('TES ADZAN & NOTIFIKASI', 'TEST ADHAN & ALERT'),
                             style: tokens.headingStyle(
                               color: _isTestingAdzan ? Colors.redAccent : tokens.accent,
                               fontSize: 12,
@@ -266,14 +274,14 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 const SizedBox(height: 24),
 
                 // Notification Section
-                _buildSectionTitle(tokens, 'NOTIFIKASI'),
+                _buildSectionTitle(tokens, t('NOTIFIKASI', 'NOTIFICATIONS')),
                 const SizedBox(height: 12),
                 _buildSettingsCard(tokens, [
                   _buildSwitchTile(
                     tokens: tokens,
                     icon: Icons.notifications_rounded,
-                    title: 'Notifikasi Waktu Sholat',
-                    subtitle: 'Tampilkan notifikasi pas waktu sholat',
+                    title: t('Notifikasi Waktu Sholat', 'Prayer time alerts'),
+                    subtitle: t('Tampilkan notifikasi pas waktu sholat', 'Show a notification at prayer time'),
                     value: _settings.notificationEnabled,
                     onChanged: (value) {
                       setState(() => _settings.notificationEnabled = value);
@@ -288,14 +296,14 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 const SizedBox(height: 24),
 
                 // Location Section
-                _buildSectionTitle(tokens, 'LOKASI'),
+                _buildSectionTitle(tokens, t('LOKASI', 'LOCATION')),
                 const SizedBox(height: 12),
                 _buildSettingsCard(tokens, [
                   _buildSwitchTile(
                     tokens: tokens,
                     icon: Icons.location_on_rounded,
-                    title: 'Lokasi Manual',
-                    subtitle: 'Pakai lokasi pilihan, bukan GPS',
+                    title: t('Lokasi Manual', 'Manual location'),
+                    subtitle: t('Pakai lokasi pilihan, bukan GPS', 'Use a place you pick, not GPS'),
                     value: _settings.useManualLocation,
                     onChanged: (value) {
                       setState(() => _settings.useManualLocation = value);
@@ -309,7 +317,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Lokasi Saat Ini',
+                            t('Lokasi Saat Ini', 'Current location'),
                             style: tokens.bodyStyle(color: tokens.textMuted, fontSize: 11),
                           ),
                           const SizedBox(height: 4),
@@ -330,7 +338,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                           ElevatedButton.icon(
                             onPressed: () => _showLocationSearchDialog(context, tokens),
                             icon: const Icon(Icons.search, size: 18),
-                            label: const Text('CARI LOKASI'),
+                            label: Text(t('CARI LOKASI', 'FIND LOCATION')),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: tokens.surfaceElevated,
                               foregroundColor: tokens.textPrimary,
@@ -346,21 +354,41 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                   ],
                 ]),
 
+                const SizedBox(height: 24),
+
+                // Language Section
+                _buildSectionTitle(tokens, t('BAHASA', 'LANGUAGE')),
+                const SizedBox(height: 12),
+                _buildDropdownCard(
+                  tokens: tokens,
+                  value: _bahasa,
+                  items: [
+                    {'id': 'auto', 'name': t('Otomatis', 'Automatic')},
+                    {'id': 'id', 'name': 'Indonesia'},
+                    {'id': 'en', 'name': 'English'},
+                  ],
+                  onChanged: (value) {
+                    setState(() => _bahasa = value!);
+                  },
+                ),
+
                 const SizedBox(height: 32),
 
-                // Support Section
-                _buildSectionTitle(tokens, 'DUKUNG PENGEMBANG'),
+                // Support Section. Donasi cuma lewat QRIS, jadi nggak ditawarkan di versi Inggris.
+                _buildSectionTitle(tokens, t('DUKUNG PENGEMBANG', 'FEEDBACK')),
                 const SizedBox(height: 12),
                 _buildSettingsCard(tokens, [
-                  _buildLinkTile(tokens, Icons.volunteer_activism_outlined, 'Dukung pakai donasi', alamatDukung),
-                  Divider(color: tokens.border, height: 1),
-                  _buildLinkTile(tokens, Icons.chat_bubble_outline, 'Kirim saran', alamatSaran(versiAplikasi)),
+                  if (!inggris) ...[
+                    _buildLinkTile(tokens, Icons.volunteer_activism_outlined, 'Dukung pakai donasi', alamatDukung),
+                    Divider(color: tokens.border, height: 1),
+                  ],
+                  _buildLinkTile(tokens, Icons.chat_bubble_outline, t('Kirim saran', 'Send feedback'), alamatSaran(versiAplikasi)),
                 ]),
 
                 const SizedBox(height: 32),
 
                 // About Section
-                _buildSectionTitle(tokens, 'TENTANG'),
+                _buildSectionTitle(tokens, t('TENTANG', 'ABOUT')),
                 const SizedBox(height: 12),
                 _buildSettingsCard(tokens, [
                   ListTile(
@@ -377,7 +405,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                       style: tokens.bodyStyle(color: tokens.textPrimary, fontSize: 14),
                     ),
                     subtitle: Text(
-                      'Versi $versiAplikasi',
+                      t('Versi $versiAplikasi', 'Version $versiAplikasi'),
                       style: tokens.bodyStyle(color: tokens.textMuted, fontSize: 12),
                     ),
                   ),
@@ -492,7 +520,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Text(
-                                activeTokens.phaseLabel,
+                                activeTokens.labelSuasana,
                                 style: activeTokens.bodyStyle(
                                   color: activeTokens.accent,
                                   fontSize: 10,
@@ -529,12 +557,12 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
   }
 
   Widget _buildPhasePreviewPanel(AppThemeTokens tokens) {
-    const phaseChoices = <({PrayerPhase? phase, String label})>[
+    final phaseChoices = <({PrayerPhase? phase, String label})>[
       (phase: null, label: 'Auto'),
-      (phase: PrayerPhase.fajr, label: 'Fajar'),
-      (phase: PrayerPhase.daylight, label: 'Siang'),
-      (phase: PrayerPhase.maghrib, label: 'Senja'),
-      (phase: PrayerPhase.night, label: 'Malam'),
+      (phase: PrayerPhase.fajr, label: t('Fajar', 'Dawn')),
+      (phase: PrayerPhase.daylight, label: t('Siang', 'Day')),
+      (phase: PrayerPhase.maghrib, label: t('Senja', 'Dusk')),
+      (phase: PrayerPhase.night, label: t('Malam', 'Night')),
     ];
 
     return Container(
@@ -552,7 +580,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
               Icon(Icons.auto_awesome, size: 14, color: tokens.accent),
               const SizedBox(width: 6),
               Text(
-                'PRATINJAU 4 SUASANA',
+                t('COBA 4 SUASANA', 'PREVIEW 4 LOOKS'),
                 style: tokens.headingStyle(
                   color: tokens.textSecondary,
                   fontSize: 11,
@@ -624,7 +652,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          tokens.phaseLabel.toUpperCase(),
+                          tokens.labelSuasana.toUpperCase(),
                           style: tokens.headingStyle(
                             color: tokens.accent,
                             fontSize: 11,
@@ -658,7 +686,10 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
           ),
           const SizedBox(height: 8),
           Text(
-            'Ini cuma pratinjau. Kalau disimpan, temanya ganti otomatis ikut waktu sholat.',
+            t(
+              'Ini cuma contoh tampilan. Kalau disimpan, temanya ganti otomatis ikut waktu sholat.',
+              'Just a preview. Once saved, the theme changes with prayer times.',
+            ),
             style: tokens.bodyStyle(
               color: tokens.textMuted,
               fontSize: 11,
@@ -862,7 +893,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 borderRadius: BorderRadius.circular(16),
               ),
               title: Text(
-                'CARI LOKASI',
+                t('CARI LOKASI', 'FIND LOCATION'),
                 style: tokens.headingStyle(
                   color: tokens.textPrimary,
                   fontSize: 16,
@@ -879,7 +910,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                       controller: searchController,
                       style: tokens.bodyStyle(color: tokens.textPrimary),
                       decoration: InputDecoration(
-                        hintText: 'Ketik nama kota...',
+                        hintText: t('Ketik nama kota...', 'Type a city name...'),
                         hintStyle: tokens.bodyStyle(color: tokens.textMuted),
                         prefixIcon: Icon(Icons.search, color: tokens.textMuted),
                         suffixIcon: isSearching
@@ -966,7 +997,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                       Padding(
                         padding: const EdgeInsets.all(16),
                         child: Text(
-                          'Ketik nama kota lalu pencet Enter buat cari',
+                          t('Ketik nama kota lalu pencet Enter buat cari', 'Type a city name, then press Enter'),
                           style: tokens.bodyStyle(color: tokens.textMuted, fontSize: 12),
                           textAlign: TextAlign.center,
                         ),
@@ -978,7 +1009,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 TextButton(
                   onPressed: () => Navigator.pop(context),
                   child: Text(
-                    'BATAL',
+                    t('BATAL', 'CANCEL'),
                     style: tokens.bodyStyle(color: tokens.textSecondary),
                   ),
                 ),

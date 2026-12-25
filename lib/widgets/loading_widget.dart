@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../core/bahasa.dart';
 import '../core/theme/app_theme.dart';
 
 /// Monochrome / theme-adaptive loading widget with pulse animation
@@ -24,7 +25,7 @@ class LoadingWidget extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         Text(
-          'MEMUAT...',
+          t('MEMUAT...', 'LOADING...'),
           style: tokens.headingStyle(
             color: tokens.textMuted,
             fontSize: 12,

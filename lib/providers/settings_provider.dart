@@ -1,5 +1,9 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../core/bahasa.dart';
 import '../models/app_settings.dart';
+import '../services/adzan_channel.dart';
 
 /// Provider for managing application settings state
 class SettingsProvider extends ChangeNotifier {
@@ -8,6 +12,23 @@ class SettingsProvider extends ChangeNotifier {
 
   AppSettings get settings => _settings;
   bool get isLoading => _isLoading;
+
+  /// Pemasangan baru saja: metode hitung bawaan menurut negara, disimpan sekali.
+  /// Pemasangan lama tidak disentuh.
+  Future<void> aturMetodeBawaan() async {
+    try {
+      final simpanan = await SharedPreferences.getInstance();
+      if (simpanan.containsKey('calculationMethod')) return;
+      final info = await AdzanChannel.pemasangan();
+      if (info == null || info['baru'] != true) return;
+      await simpanan.setString(
+        'calculationMethod',
+        AppSettings.metodeUntukNegara(info['negara']?.toString() ?? '', bahasaInggris: inggris),
+      );
+    } catch (e) {
+      debugPrint('Error setting default method: $e');
+    }
+  }
 
   /// Load settings from SharedPreferences
   Future<void> loadSettings() async {

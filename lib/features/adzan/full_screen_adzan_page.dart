@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:audioplayers/audioplayers.dart';
 
+import '../../core/bahasa.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/particle_background.dart';
 import '../../widgets/sakura_islamic_backdrop.dart';
@@ -177,7 +178,7 @@ class _FullScreenAdzanPageState extends State<FullScreenAdzanPage>
                   const SizedBox(height: 60),
 
                   Text(
-                    'WAKTU SHOLAT',
+                    t('WAKTU SHOLAT', 'PRAYER TIME'),
                     style: tokens.headingStyle(
                       color: tokens.textMuted,
                       fontSize: 14,
@@ -189,7 +190,7 @@ class _FullScreenAdzanPageState extends State<FullScreenAdzanPage>
                   const SizedBox(height: 16),
 
                   Text(
-                    widget.prayerName.toUpperCase(),
+                    namaSholat(widget.prayerName).toUpperCase(),
                     style: tokens.headingStyle(
                       color: tokens.textPrimary,
                       fontSize: 52,
@@ -231,7 +232,7 @@ class _FullScreenAdzanPageState extends State<FullScreenAdzanPage>
                             .scaleXY(begin: 1.2, end: 0.8, duration: 500.ms),
                         const SizedBox(width: 12),
                         Text(
-                          'Adzan lagi diputar...',
+                          t('Adzan lagi diputar...', 'Playing the adhan...'),
                           style: tokens.bodyStyle(
                             color: tokens.textSecondary,
                             fontSize: 14,
@@ -259,7 +260,7 @@ class _FullScreenAdzanPageState extends State<FullScreenAdzanPage>
                         borderRadius: BorderRadius.circular(30),
                       ),
                       child: Text(
-                        'TUTUP',
+                        t('TUTUP', 'CLOSE'),
                         style: tokens.headingStyle(
                           color: tokens.textPrimary,
                           fontSize: 14,
@@ -281,7 +282,7 @@ class _FullScreenAdzanPageState extends State<FullScreenAdzanPage>
                         size: 20,
                       ),
                       label: Text(
-                        'Hentikan Adzan',
+                        t('Hentikan Adzan', 'Stop adhan'),
                         style: tokens.bodyStyle(
                           color: tokens.textMuted,
                           fontSize: 12,

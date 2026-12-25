@@ -8,7 +8,9 @@ import 'package:flutter_compass/flutter_compass.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:vibration/vibration.dart';
 
+import '../../core/bahasa.dart';
 import '../../core/theme/app_theme.dart';
+import '../../services/adzan_channel.dart';
 
 /// Computes the signed shortest angular delta in degrees `[-180, 180]`
 /// from [deviceHeading] to [qiblaDirection].
@@ -16,6 +18,10 @@ import '../../core/theme/app_theme.dart';
 double computeQiblaAngularDelta(double qiblaDirection, double deviceHeading) {
   return ((qiblaDirection - deviceHeading + 540.0) % 360.0) - 180.0;
 }
+
+/// Heading dari utara sejati, 0-360. `flutter_compass` di Android memberi heading dari utara magnetik;
+/// [deklinasi] positif berarti utara magnetik ada di timur utara sejati.
+double headingSejati(double headingMagnetik, double deklinasi) => (headingMagnetik + deklinasi) % 360.0;
 
 /// Evaluates whether Android/iOS compass accuracy indicates calibration is needed.
 /// Matches `flutter_compass` Android mapping: 15 = high, 30 = medium, 45 = low, null = unreliable.
@@ -52,6 +58,7 @@ class _QiblaCompassViewState extends State<QiblaCompassView> {
 
   double _qiblaDirection = 0;
   double _deviceHeading = 0;
+  double _deklinasi = 0;
   double? _compassAccuracy;
   bool _hasReceivedCompassEvent = false;
   bool _isQiblaLocked = false;
@@ -67,6 +74,7 @@ class _QiblaCompassViewState extends State<QiblaCompassView> {
   void initState() {
     super.initState();
     _calculateQiblaDirection();
+    _muatDeklinasi();
     _initCompass();
   }
 
@@ -78,11 +86,20 @@ class _QiblaCompassViewState extends State<QiblaCompassView> {
     if (oldPos?.latitude != newPos?.latitude ||
         oldPos?.longitude != newPos?.longitude) {
       _calculateQiblaDirection();
+      _muatDeklinasi();
     }
     if (oldWidget.compassStream != widget.compassStream) {
       _compassSubscription?.cancel();
       _initCompass();
     }
+  }
+
+  /// Sekali per lokasi.
+  Future<void> _muatDeklinasi() async {
+    final posisi = widget.currentPosition;
+    if (posisi == null) return;
+    final deklinasi = await AdzanChannel.deklinasi(posisi.latitude, posisi.longitude);
+    if (mounted) _deklinasi = deklinasi;
   }
 
   Future<void> _initCompass() async {
@@ -96,7 +113,7 @@ class _QiblaCompassViewState extends State<QiblaCompassView> {
 
     _compassSubscription = stream.listen((CompassEvent event) {
       if (event.heading == null || !mounted) return;
-      final newHeading = event.heading!;
+      final newHeading = headingSejati(event.heading!, _deklinasi);
       final deltaAbs = computeQiblaAngularDelta(_qiblaDirection, newHeading).abs();
       final wasLocked = _isQiblaLocked;
       final nowLocked = widget.currentPosition != null &&
@@ -184,7 +201,7 @@ class _QiblaCompassViewState extends State<QiblaCompassView> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                'ARAH KIBLAT',
+                t('ARAH KIBLAT', 'QIBLA COMPASS'),
                 style: tokens.headingStyle(
                   color: tokens.isSakura ? tokens.accent : tokens.textPrimary,
                   fontSize: tokens.isSakura ? 18 : 14,
@@ -215,7 +232,7 @@ class _QiblaCompassViewState extends State<QiblaCompassView> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'Sensor perlu dikalibrasi • Pencet buat panduan',
+                          t('Sensor perlu dikalibrasi • Pencet buat panduan', 'Calibrate your sensor • Tap for help'),
                           style: tokens.bodyStyle(
                             color: tokens.isDark ? Colors.amber.shade200 : Colors.amber.shade900,
                             fontSize: 11.5,
@@ -234,7 +251,7 @@ class _QiblaCompassViewState extends State<QiblaCompassView> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 32),
                   child: Text(
-                    'Perangkat ini nggak punya sensor kompas',
+                    t('HP ini nggak punya sensor kompas', 'This phone has no compass sensor'),
                     style: tokens.bodyStyle(
                       color: tokens.textSecondary,
                       fontSize: 14,
@@ -377,7 +394,7 @@ class _QiblaCompassViewState extends State<QiblaCompassView> {
                               Icon(Icons.check_circle_rounded, color: lockColor, size: 16),
                               const SizedBox(width: 8),
                               Text(
-                                'ARAH KIBLAT TEPAT',
+                                t('ARAH KIBLAT TEPAT', 'FACING QIBLA'),
                                 style: tokens.headingStyle(
                                   color: lockColor,
                                   fontSize: 12,
@@ -392,8 +409,8 @@ class _QiblaCompassViewState extends State<QiblaCompassView> {
                           ? Text(
                               key: const ValueKey('qibla_turn_hint'),
                               signedDelta >= 0
-                                  ? 'Putar ke kanan ${signedDelta.abs().round()}°'
-                                  : 'Putar ke kiri ${signedDelta.abs().round()}°',
+                                  ? t('Putar ke kanan ${signedDelta.abs().round()}°', 'Turn right ${signedDelta.abs().round()}°')
+                                  : t('Putar ke kiri ${signedDelta.abs().round()}°', 'Turn left ${signedDelta.abs().round()}°'),
                               style: tokens.bodyStyle(
                                 color: tokens.textSecondary,
                                 fontSize: 13,
@@ -418,7 +435,7 @@ class _QiblaCompassViewState extends State<QiblaCompassView> {
                 const SizedBox(height: 6),
 
                 Text(
-                  'dari arah utara',
+                  t('dari arah utara', 'from north'),
                   style: tokens.bodyStyle(
                     color: tokens.textMuted,
                     fontSize: 12,
@@ -447,9 +464,9 @@ class _QiblaCompassViewState extends State<QiblaCompassView> {
     final base = 'Heading: ${_deviceHeading.toStringAsFixed(0)}°';
     if (!_hasReceivedCompassEvent) return base;
     final acc = _compassAccuracy;
-    if (acc == null || acc >= 45) return '$base • Akurasi: Rendah';
-    if (acc >= 30) return '$base • Akurasi: Sedang';
-    return '$base • Akurasi: Tinggi';
+    if (acc == null || acc >= 45) return '$base • ${t('Akurasi: Rendah', 'Accuracy: Low')}';
+    if (acc >= 30) return '$base • ${t('Akurasi: Sedang', 'Accuracy: Medium')}';
+    return '$base • ${t('Akurasi: Tinggi', 'Accuracy: High')}';
   }
 
   void _showCalibrationDialog(AppThemeTokens tokens) {
@@ -459,7 +476,7 @@ class _QiblaCompassViewState extends State<QiblaCompassView> {
         backgroundColor: tokens.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
-          'KALIBRASI KOMPAS',
+          t('KALIBRASI KOMPAS', 'CALIBRATE COMPASS'),
           style: tokens.headingStyle(
             color: tokens.textPrimary,
             fontSize: 15,
@@ -468,9 +485,14 @@ class _QiblaCompassViewState extends State<QiblaCompassView> {
           ),
         ),
         content: Text(
-          '1. Jauhkan HP dari casing magnet, speaker, atau benda logam.\n'
-          '2. Pegang HP, gerakkan membentuk angka 8 di udara 2–3 kali.\n'
-          '3. HP-nya datar ya, pas nyari arah Kiblat.',
+          t(
+            '1. Jauhkan HP dari casing magnet, speaker, atau benda logam.\n'
+                '2. Pegang HP, gerakkan membentuk angka 8 di udara 2–3 kali.\n'
+                '3. HP-nya datar ya, pas nyari arah Kiblat.',
+            '1. Keep your phone away from magnetic cases, speakers, or metal.\n'
+                '2. Move it in a figure 8 in the air, 2–3 times.\n'
+                '3. Hold your phone flat while you find the Qibla.',
+          ),
           style: tokens.bodyStyle(
             color: tokens.textSecondary,
             fontSize: 13.5,
@@ -481,7 +503,7 @@ class _QiblaCompassViewState extends State<QiblaCompassView> {
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(
-              'OKE',
+              t('OKE', 'OK'),
               style: tokens.headingStyle(
                 color: tokens.accent,
                 fontSize: 12,

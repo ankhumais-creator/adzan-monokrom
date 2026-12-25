@@ -9,6 +9,7 @@ import 'package:vibration/vibration.dart';
 import 'package:http/http.dart' as http;
 import 'package:hijri/hijri_calendar.dart';
 
+import '../core/bahasa.dart';
 import '../models/app_settings.dart';
 
 /// Provider for managing prayer times state
@@ -116,25 +117,26 @@ class PrayerProvider extends ChangeNotifier {
   }
 
   void _calculateHijriDate() {
-    const hijriMonths = [
+    final hijriMonths = [
       'Muharram',
       'Safar',
-      'Rabiul Awal',
-      'Rabiul Akhir',
-      'Jumadil Awal',
-      'Jumadil Akhir',
+      t('Rabiul Awal', 'Rabi’ al-Awwal'),
+      t('Rabiul Akhir', 'Rabi’ al-Thani'),
+      t('Jumadil Awal', 'Jumada al-Awwal'),
+      t('Jumadil Akhir', 'Jumada al-Thani'),
       'Rajab',
-      'Syaban',
-      'Ramadhan',
-      'Syawal',
-      'Dzulqaidah',
-      'Dzulhijjah',
+      t('Syaban', 'Sha’ban'),
+      t('Ramadhan', 'Ramadan'),
+      t('Syawal', 'Shawwal'),
+      t('Dzulqaidah', 'Dhu al-Qi’dah'),
+      t('Dzulhijjah', 'Dhu al-Hijjah'),
     ];
+    final tahun = t('H', 'AH');
 
     try {
       final hijri = HijriCalendar.now();
       final monthIndex = (hijri.hMonth - 1).clamp(0, 11);
-      _hijriDate = '${hijri.hDay} ${hijriMonths[monthIndex]} ${hijri.hYear} H';
+      _hijriDate = '${hijri.hDay} ${hijriMonths[monthIndex]} ${hijri.hYear} $tahun';
     } catch (e) {
       // Fallback to simple calculation if library fails
       final now = DateTime.now();
@@ -144,7 +146,7 @@ class PrayerProvider extends ChangeNotifier {
       final hijriMonth = ((daysSinceHijri % 354.36667) / 29.53).floor() + 1;
       final hijriDay = ((daysSinceHijri % 354.36667) % 29.53).floor() + 1;
 
-      _hijriDate = '$hijriDay ${hijriMonths[(hijriMonth - 1) % 12]} $hijriYear H';
+      _hijriDate = '$hijriDay ${hijriMonths[(hijriMonth - 1) % 12]} $hijriYear $tahun';
     }
   }
 
@@ -251,7 +253,7 @@ class PrayerProvider extends ChangeNotifier {
           if (arabicText.length > maxArabicLength) continue;
 
           final translationResponse = await http
-              .get(Uri.parse('https://api.alquran.cloud/v1/ayah/${ayah['number']}/id.indonesian'))
+              .get(Uri.parse('https://api.alquran.cloud/v1/ayah/${ayah['number']}/${t('id.indonesian', 'en.sahih')}'))
               .timeout(const Duration(seconds: 10));
 
           if (translationResponse.statusCode == 200) {
@@ -262,7 +264,9 @@ class PrayerProvider extends ChangeNotifier {
 
             _dailyVerse = arabicText;
             _dailyVerseTranslation = translationText;
-            _dailyVerseSource = 'QS. ${data['data']['englishName']} : ${ayah['numberInSurah']}';
+            final nama = data['data']['englishName'];
+            final nomor = ayah['numberInSurah'];
+            _dailyVerseSource = t('QS. $nama : $nomor', 'Quran, $nama $surah:$nomor');
             notifyListeners();
             return;
           }
@@ -277,8 +281,11 @@ class PrayerProvider extends ChangeNotifier {
 
   void _setDefaultVerse() {
     _dailyVerse = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
-    _dailyVerseTranslation = 'Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.';
-    _dailyVerseSource = 'QS. Al-Fatihah : 1';
+    _dailyVerseTranslation = t(
+      'Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.',
+      'In the name of Allah, the Entirely Merciful, the Especially Merciful.',
+    );
+    _dailyVerseSource = t('QS. Al-Fatihah : 1', 'Quran, Al-Fatihah 1:1');
     notifyListeners();
   }
 

@@ -3,6 +3,7 @@ package com.example.adzan_monokrom
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.hardware.GeomagneticField
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -14,6 +15,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.util.TimeZone
 
 class MainActivity : FlutterActivity() {
     companion object {
@@ -24,6 +26,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        Bahasa.muat(this)
 
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
         adzanChannel = channel
@@ -78,6 +81,20 @@ class MainActivity : FlutterActivity() {
                     openAppDetailsSettings()
                     result.success(true)
                 }
+                "bahasa" -> result.success(petaBahasa())
+                "setBahasa" -> {
+                    Bahasa.simpan(this, call.argument<String>("pilihan") ?: "auto")
+                    // Nama channel notifikasi ikut ganti sekarang juga.
+                    NotificationHelper(this).createChannel()
+                    result.success(petaBahasa())
+                }
+                "pemasangan" -> result.success(infoPemasangan())
+                "deklinasi" -> {
+                    val lat = call.argument<Number>("lat")!!.toFloat()
+                    val lon = call.argument<Number>("lon")!!.toFloat()
+                    val medan = GeomagneticField(lat, lon, 0f, System.currentTimeMillis())
+                    result.success(medan.declination.toDouble())
+                }
                 else -> result.notImplemented()
             }
         }
@@ -94,6 +111,15 @@ class MainActivity : FlutterActivity() {
         super.onDestroy()
     }
 
+    private fun petaBahasa() = mapOf("kode" to Bahasa.kode, "pilihan" to Bahasa.pilihan)
+
+    private fun infoPemasangan(): Map<String, Any> {
+        val info = packageManager.getPackageInfo(packageName, 0)
+        val negara =
+            runCatching { android.icu.util.TimeZone.getRegion(TimeZone.getDefault().id) }.getOrDefault("")
+        return mapOf("baru" to (info.firstInstallTime == info.lastUpdateTime), "negara" to negara)
+    }
+
     private fun handleScheduleAdzan(
         call: MethodCall,
         result: MethodChannel.Result,
@@ -103,7 +129,11 @@ class MainActivity : FlutterActivity() {
             val lon = (call.argument<Number>("longitude"))?.toDouble() ?: 0.0
 
             if ((lat == 0.0 && lon == 0.0) || lat !in -90.0..90.0 || lon !in -180.0..180.0) {
-                result.error("INVALID_COORDS", "Koordinat lokasi belum diset atau tidak valid.", null)
+                result.error(
+                    "INVALID_COORDS",
+                    t("Koordinat lokasi belum diatur atau nggak valid.", "Location coordinates are missing or invalid."),
+                    null,
+                )
                 return
             }
 
@@ -139,7 +169,7 @@ class MainActivity : FlutterActivity() {
                 ),
             )
         } catch (e: Exception) {
-            result.error("ERROR", "Gagal menjadwalkan alarm: ${e.message}", null)
+            result.error("ERROR", t("Gagal menjadwalkan alarm", "Couldn’t schedule the alarms") + ": ${e.message}", null)
         }
     }
 
@@ -149,7 +179,7 @@ class MainActivity : FlutterActivity() {
             AdzanAlarmScheduler.cancelAllAlarms(this)
             result.success("Cancelled")
         } catch (e: Exception) {
-            result.error("ERROR", "Gagal membatalkan alarm: ${e.message}", null)
+            result.error("ERROR", t("Gagal membatalkan alarm", "Couldn’t cancel the alarms") + ": ${e.message}", null)
         }
     }
 
@@ -160,7 +190,7 @@ class MainActivity : FlutterActivity() {
             NotificationHelper(this).cancelAlert()
             result.success(wasRunning)
         } catch (e: Exception) {
-            result.error("ERROR", "Gagal menghentikan adzan: ${e.message}", null)
+            result.error("ERROR", t("Gagal menghentikan adzan", "Couldn’t stop the adhan") + ": ${e.message}", null)
         }
     }
 
@@ -195,7 +225,7 @@ class MainActivity : FlutterActivity() {
             }
             result.success(true)
         } catch (e: Exception) {
-            result.error("ERROR", "Gagal menjalankan tes adzan: ${e.message}", null)
+            result.error("ERROR", t("Gagal menjalankan tes adzan", "Couldn’t run the test adhan") + ": ${e.message}", null)
         }
     }
 

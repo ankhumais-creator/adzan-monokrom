@@ -17,6 +17,7 @@ class AdzanAlarmReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
+        Bahasa.muat(context)
         when (intent.action) {
             AdzanAlarmScheduler.ACTION_ADZAN_TRIGGER,
             AdzanAlarmScheduler.LEGACY_ACTION_ADZAN_TRIGGER,

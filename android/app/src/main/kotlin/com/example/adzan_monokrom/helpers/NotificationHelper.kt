@@ -13,6 +13,8 @@ import com.example.adzan_monokrom.AdzanAlarmReceiver
 import com.example.adzan_monokrom.AdzanAlarmScheduler
 import com.example.adzan_monokrom.MainActivity
 import com.example.adzan_monokrom.R
+import com.example.adzan_monokrom.namaSholat
+import com.example.adzan_monokrom.t
 
 class NotificationHelper(private val context: Context) {
     companion object {
@@ -32,10 +34,10 @@ class NotificationHelper(private val context: Context) {
             val channel =
                 NotificationChannel(
                     CHANNEL_ID,
-                    "Adzan & Waktu Sholat",
+                    t("Adzan & Waktu Sholat", "Adhan & prayer times"),
                     NotificationManager.IMPORTANCE_HIGH,
                 ).apply {
-                    description = "Notifikasi waktu sholat dan suara adzan"
+                    description = t("Notifikasi waktu sholat dan suara adzan", "Prayer time alerts and adhan sound")
                     setShowBadge(false)
                     setSound(null, null) // Audio dikelola langsung oleh AudioHelper (USAGE_ALARM)
                     enableVibration(false) // Getar dikelola langsung oleh VibrationHelper
@@ -50,17 +52,29 @@ class NotificationHelper(private val context: Context) {
         isPlayingAudio: Boolean = true,
         isTest: Boolean = false,
     ): Notification {
-        val title = if (isTest) "TES ADZAN & NOTIFIKASI" else "WAKTU SHOLAT $prayerName"
+        val nama = namaSholat(prayerName)
+        val title =
+            if (isTest) {
+                t("TES ADZAN & NOTIFIKASI", "ADHAN & NOTIFICATION TEST")
+            } else {
+                t("WAKTU SHOLAT $nama", "PRAYER TIME: $nama")
+            }
         val body =
             when {
                 isTest && isPlayingAudio ->
-                    "Lagi tes suara adzan • Ketuk Hentikan Adzan buat berhenti"
+                    t(
+                        "Lagi tes suara adzan • Ketuk Hentikan Adzan buat berhenti",
+                        "Testing the adhan sound • Tap Stop adhan to end it",
+                    )
                 isTest ->
-                    "Tes notifikasi & getar (suara adzan lagi dimatikan)"
+                    t(
+                        "Tes notifikasi & getar (suara adzan lagi dimatikan)",
+                        "Testing notifications and vibration (adhan sound is off)",
+                    )
                 isPlayingAudio ->
-                    "Waktunya sholat $prayerName • Ketuk buat buka"
+                    t("Waktunya sholat $nama • Ketuk buat buka", "It’s time for $nama • Tap to open")
                 else ->
-                    "Waktunya sholat $prayerName"
+                    t("Waktunya sholat $nama", "It’s time for $nama")
             }
 
         val builder =
@@ -78,7 +92,7 @@ class NotificationHelper(private val context: Context) {
         if (isPlayingAudio) {
             builder.addAction(
                 android.R.drawable.ic_media_pause,
-                "Hentikan Adzan",
+                t("Hentikan Adzan", "Stop adhan"),
                 createStopAdzanIntent(),
             )
         }
@@ -90,12 +104,18 @@ class NotificationHelper(private val context: Context) {
         prayerName: String,
         isTest: Boolean = false,
     ) {
-        val title = if (isTest) "Tes Adzan Selesai" else "Waktu $prayerName Telah Tiba"
+        val nama = namaSholat(prayerName)
+        val title =
+            if (isTest) {
+                t("Tes Adzan Selesai", "Test adhan done")
+            } else {
+                t("Sudah masuk waktu $nama", "$nama time is here")
+            }
         val body =
             if (isTest) {
-                "Notifikasi dan suara adzan aman"
+                t("Notifikasi dan suara adzan aman", "Notifications and adhan sound work")
             } else {
-                "Waktunya sholat $prayerName"
+                t("Waktunya sholat $nama", "It’s time for $nama")
             }
         val notification =
             NotificationCompat.Builder(context, CHANNEL_ID)

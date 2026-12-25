@@ -14,6 +14,7 @@ class BootReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
+        Bahasa.muat(context)
         val action = intent.action ?: return
         val shouldReschedule =
             action == Intent.ACTION_BOOT_COMPLETED ||

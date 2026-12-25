@@ -68,6 +68,7 @@ class AdzanService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        Bahasa.muat(this)
         isRunning = true
         notif = NotificationHelper(this)
         audio = AudioHelper(this)

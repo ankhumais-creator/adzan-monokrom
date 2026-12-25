@@ -53,6 +53,36 @@ class AdzanChannel {
   static const MethodChannel _channel =
       MethodChannel('com.example.adzan_monokrom/adzan_control');
 
+  /// Bahasa yang dipakai sisi native: {kode, pilihan}. null kalau channel gagal atau tidak ada.
+  static Future<Map<dynamic, dynamic>?> bahasa() async => _peta(await _tanya('bahasa'));
+
+  static Future<Map<dynamic, dynamic>?> setBahasa(String pilihan) async =>
+      _peta(await _tanya('setBahasa', {'pilihan': pilihan}));
+
+  /// {baru, negara}: pemasangan baru atau bukan, dan negara menurut zona waktu HP.
+  static Future<Map<dynamic, dynamic>?> pemasangan() async => _peta(await _tanya('pemasangan'));
+
+  /// Deklinasi magnetik di lokasi ini dalam derajat, positif = timur. 0 kalau gagal.
+  static Future<double> deklinasi(double lat, double lon) async {
+    final hasil = await _tanya('deklinasi', {'lat': lat, 'lon': lon});
+    return hasil is num ? hasil.toDouble() : 0;
+  }
+
+  static Map<dynamic, dynamic>? _peta(Object? hasil) => hasil is Map ? hasil : null;
+
+  static Future<Object?> _tanya(String metode, [Map<String, Object>? argumen]) async {
+    if (kIsWeb) return null;
+
+    try {
+      return await _channel.invokeMethod<Object?>(metode, argumen);
+    } on PlatformException catch (e) {
+      debugPrint('AdzanChannel: $metode failed - ${e.message}');
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   /// Register a listener for live native [AdzanService] playback state updates.
   /// Pass `null` to detach.
   static void setAdzanStateListener(void Function(NativeAdzanStatus status)? listener) {

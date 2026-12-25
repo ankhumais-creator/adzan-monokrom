@@ -109,14 +109,14 @@ void main() {
 
       expect(find.text('TEMA TAMPILAN'), findsOneWidget);
       expect(find.text('Monokrom Obsidian'), findsOneWidget);
-      expect(find.text('Sakura Islami (Adaptive)'), findsOneWidget);
+      expect(find.text('Sakura Islami (Otomatis)'), findsOneWidget);
 
-      await tester.tap(find.text('Sakura Islami (Adaptive)'));
+      await tester.tap(find.text('Sakura Islami (Otomatis)'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('Yozakura • Malam'), findsOneWidget);
-      expect(find.text('PRATINJAU 4 SUASANA'), findsOneWidget);
+      expect(find.text('COBA 4 SUASANA'), findsOneWidget);
       expect(find.text('Auto'), findsOneWidget);
       expect(find.text('Fajar'), findsOneWidget);
       expect(find.text('Siang'), findsOneWidget);

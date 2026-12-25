@@ -4,10 +4,12 @@ import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../core/bahasa.dart';
+
 /// Provider for managing location state
 class LocationProvider extends ChangeNotifier {
   Position? _currentPosition;
-  String _locationName = 'Mencari lokasi...';
+  String _locationName = t('Mencari lokasi...', 'Finding your location...');
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -57,7 +59,7 @@ class LocationProvider extends ChangeNotifier {
       // Check if location service is enabled
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        throw Exception('GPS mati. Aktifkan lokasi dulu.');
+        throw Exception(t('GPS mati. Aktifkan lokasi dulu.', 'GPS is off. Turn on location first.'));
       }
 
       // Check permission
@@ -65,12 +67,15 @@ class LocationProvider extends ChangeNotifier {
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
-          throw Exception('Izin lokasi ditolak');
+          throw Exception(t('Izin lokasi ditolak', 'Location permission denied'));
         }
       }
 
       if (permission == LocationPermission.deniedForever) {
-        throw Exception('Izin lokasi ditolak permanen. Nyalakan lewat pengaturan HP.');
+        throw Exception(t(
+          'Izin lokasi diblokir. Nyalakan lewat Pengaturan HP.',
+          'Location permission is blocked. Turn it on in your phone settings.',
+        ));
       }
 
       // Get position

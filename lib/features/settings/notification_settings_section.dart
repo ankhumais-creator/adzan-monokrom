@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../../core/bahasa.dart';
 import '../../core/services/battery_optimization_helper.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/adzan_channel.dart';
@@ -102,7 +103,7 @@ class _NotificationSettingsSectionState extends State<NotificationSettingsSectio
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Pengaturan Notifikasi',
+                  t('Pengaturan Notifikasi', 'Notification setup'),
                   style: tokens.bodyStyle(
                     color: tokens.textPrimary,
                     fontSize: 16,
@@ -114,7 +115,7 @@ class _NotificationSettingsSectionState extends State<NotificationSettingsSectio
           ),
           const SizedBox(height: 12),
           Text(
-            'Biar notifikasi sholat tepat waktu, nyalakan ini:',
+            t('Biar notifikasi sholat tepat waktu, nyalakan ini:', 'For on-time prayer alerts, turn these on:'),
             style: tokens.bodyStyle(
               color: tokens.textSecondary,
               fontSize: 13,
@@ -127,9 +128,9 @@ class _NotificationSettingsSectionState extends State<NotificationSettingsSectio
             _buildPermissionCard(
               tokens: tokens,
               icon: Icons.battery_saver,
-              title: 'Penghemat Baterai',
-              description: 'Izinkan aplikasi jalan di latar belakang',
-              status: 'Belum Diizinkan',
+              title: t('Penghemat Baterai', 'Battery saver'),
+              description: t('Izinkan aplikasi jalan di latar belakang', 'Let the app run in the background'),
+              status: t('Belum Diizinkan', 'Not allowed'),
               statusColor: errorColor,
               onTap: () async {
                 await BatteryOptimizationHelper.requestIgnoreBatteryOptimization();
@@ -143,9 +144,9 @@ class _NotificationSettingsSectionState extends State<NotificationSettingsSectio
             _buildPermissionCard(
               tokens: tokens,
               icon: Icons.alarm,
-              title: 'Alarm Tepat Waktu',
-              description: 'Izinkan alarm biar waktunya tepat',
-              status: 'Belum Diizinkan',
+              title: t('Alarm Tepat Waktu', 'Exact alarms'),
+              description: t('Izinkan alarm biar waktunya tepat', 'Allow alarms so they ring on time'),
+              status: t('Belum Diizinkan', 'Not allowed'),
               statusColor: errorColor,
               onTap: () async {
                 await AdzanChannel.openExactAlarmSettings();
@@ -169,7 +170,7 @@ class _NotificationSettingsSectionState extends State<NotificationSettingsSectio
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Lihat petunjuk lengkap',
+                  t('Lihat petunjuk lengkap', 'See full instructions'),
                   style: tokens.bodyStyle(
                     color: tokens.textMuted,
                     fontSize: 12,
@@ -208,7 +209,7 @@ class _NotificationSettingsSectionState extends State<NotificationSettingsSectio
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Notifikasi sudah beres diatur',
+              t('Notifikasi sudah beres diatur', 'Notifications are all set'),
               style: tokens.bodyStyle(
                 color: tokens.textSecondary,
                 fontSize: 13,
@@ -318,7 +319,7 @@ class _NotificationSettingsSectionState extends State<NotificationSettingsSectio
               ),
               const SizedBox(height: 24),
               Text(
-                'Petunjuk Pengaturan',
+                t('Petunjuk Pengaturan', 'Setup guide'),
                 style: tokens.headingStyle(
                   color: tokens.textPrimary,
                   fontSize: 20,
@@ -352,7 +353,7 @@ class _NotificationSettingsSectionState extends State<NotificationSettingsSectio
                     ),
                   ),
                   child: Text(
-                    'Buka Pengaturan Aplikasi',
+                    t('Buka Pengaturan Aplikasi', 'Open app settings'),
                     style: tokens.bodyStyle(
                       color: tokens.textPrimary,
                       fontWeight: FontWeight.w500,

@@ -1,4 +1,5 @@
 import '../../services/adzan_channel.dart';
+import '../bahasa.dart';
 
 /// Helper for managing battery optimization settings.
 /// Delegates platform channel calls to the unified [AdzanChannel].
@@ -20,8 +21,8 @@ class BatteryOptimizationHelper {
 
   /// Get manufacturer-specific instructions for battery optimization.
   static String getManufacturerInstructions() {
-    return '''
-📱 Petunjuk Khusus Merek HP:
+    return t('''
+📱 Petunjuk sesuai merek HP:
 
 🔴 Xiaomi/Redmi:
 • Buka Pengaturan > Aplikasi > Kelola Aplikasi
@@ -44,7 +45,32 @@ class BatteryOptimizationHelper {
 
 ⚪ Huawei:
 • Pengaturan > Baterai > Peluncuran Aplikasi
-• Matikan "Kelola Otomatis" > Aktifkan semua toggle
-''';
+• Matikan "Kelola Otomatis" > Aktifkan semua opsi
+''', '''
+📱 Steps by phone brand:
+
+🔴 Xiaomi/Redmi:
+• Open Settings > Apps > Manage apps
+• Find "Adzan Monokrom"
+• Turn on "Autostart"
+• Battery saver > No restrictions
+
+🟠 OPPO/Realme:
+• Settings > App management
+• Find the app > Permissions > Background
+• Turn on "Auto launch"
+
+🟢 Samsung:
+• Settings > Apps > Adzan Monokrom
+• Battery > Unrestricted
+
+🔵 Vivo:
+• i Manager > App manager
+• Autostart permission > Turn on
+
+⚪ Huawei:
+• Settings > Battery > App launch
+• Turn off "Manage automatically" > Turn on all toggles
+''');
   }
 }

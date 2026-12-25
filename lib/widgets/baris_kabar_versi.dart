@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../core/bahasa.dart';
 import '../core/theme/app_theme.dart';
 import '../services/tautan.dart';
 
-/// Satu baris kecil "Versi x tersedia" di layar utama.
+/// Satu baris kecil "Ada versi baru" di layar utama.
 class BarisKabarVersi extends StatelessWidget {
   final String versi;
   final VoidCallback onTutup;
@@ -26,7 +27,7 @@ class BarisKabarVersi extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              'Versi $versi tersedia',
+              t('Ada versi baru: $versi', 'Version $versi is out'),
               style: tokens.bodyStyle(color: tokens.textSecondary, fontSize: 12.5),
               overflow: TextOverflow.ellipsis,
             ),
@@ -34,12 +35,12 @@ class BarisKabarVersi extends StatelessWidget {
           TextButton(
             onPressed: () => bukaTautan(alamatProyek),
             child: Text(
-              'Unduh',
+              t('Unduh', 'Download'),
               style: tokens.bodyStyle(color: tokens.accent, fontSize: 13, fontWeight: FontWeight.w600),
             ),
           ),
           IconButton(
-            tooltip: 'Tutup',
+            tooltip: t('Tutup', 'Close'),
             onPressed: onTutup,
             icon: Icon(Icons.close_rounded, size: 18, color: tokens.textMuted),
           ),

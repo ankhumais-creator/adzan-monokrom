@@ -1,9 +1,12 @@
 import 'package:url_launcher/url_launcher.dart';
 
-const String alamatDukung = 'https://kodokapp.com/dukung';
-const String alamatProyek = 'https://kodokapp.com/adzan';
+import '../core/bahasa.dart';
 
-String alamatSaran(String versi) => 'https://kodokapp.com/saran?app=adzan&v=$versi';
+const String alamatDukung = 'https://kodokapp.com/dukung';
+String get alamatProyek => t('https://kodokapp.com/adzan', 'https://kodokapp.com/en/adzan');
+
+String alamatSaran(String versi) =>
+    '${t('https://kodokapp.com/saran', 'https://kodokapp.com/en/feedback')}?app=adzan&v=$versi';
 
 /// Membuka tautan di browser luar. Tidak crash kalau tidak ada browser.
 Future<void> bukaTautan(String alamat) async {
