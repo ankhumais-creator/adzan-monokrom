@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Calendar
+import java.util.TimeZone
 import kotlin.math.abs
 
 class PrayerTimeCalculatorTest {
@@ -186,6 +187,44 @@ class PrayerTimeCalculatorTest {
                     times[i] < times[i + 1],
                 )
             }
+        }
+    }
+
+    private fun dzuhurMillis(
+        latitude: Double,
+        longitude: Double,
+        zona: String,
+        month: Int,
+        day: Int,
+    ): Long {
+        val calc = PrayerTimeCalculator(latitude, longitude, zona = TimeZone.getTimeZone(zona))
+        calc.setDate(2026, month, day)
+        return calc.keMillis(calc.getPrayerTimes()[PrayerTimeCalculator.DHUHR])
+    }
+
+    @Test
+    fun `keMillis for a city zone is the same instant as UTC on DST change days`() {
+        val newYork = dzuhurMillis(40.7128, -74.006, "America/New_York", Calendar.MARCH, 8)
+        val newYorkUtc = dzuhurMillis(40.7128, -74.006, "UTC", Calendar.MARCH, 8)
+        assertTrue("New York: $newYork vs $newYorkUtc", abs(newYork - newYorkUtc) <= 1000)
+
+        val kairo = dzuhurMillis(30.0444, 31.2357, "Africa/Cairo", Calendar.APRIL, 24)
+        val kairoUtc = dzuhurMillis(30.0444, 31.2357, "UTC", Calendar.APRIL, 24)
+        assertTrue("Cairo: $kairo vs $kairoUtc", abs(kairo - kairoUtc) <= 1000)
+    }
+
+    @Test
+    fun `keMillis for a city zone does not follow the phone zone`() {
+        val asli = TimeZone.getDefault()
+        try {
+            val hasil =
+                listOf("Asia/Jakarta", "America/Los_Angeles", "Pacific/Auckland").map {
+                    TimeZone.setDefault(TimeZone.getTimeZone(it))
+                    dzuhurMillis(40.7128, -74.006, "America/New_York", Calendar.MARCH, 8)
+                }
+            assertEquals(1, hasil.toSet().size)
+        } finally {
+            TimeZone.setDefault(asli)
         }
     }
 

@@ -9,7 +9,7 @@ import android.os.Build
 import android.util.Log
 import com.example.adzan_monokrom.helpers.AdzanPrefs
 import java.util.Calendar
-import kotlin.math.roundToInt
+import java.util.TimeZone
 
 object AdzanAlarmScheduler {
     private const val TAG = "AdzanAlarmScheduler"
@@ -58,7 +58,9 @@ object AdzanAlarmScheduler {
         val method = PrayerTimeCalculator.methodFromId(AdzanPrefs.getCalculationMethod(context))
         val madhab = PrayerTimeCalculator.madhabFromId(AdzanPrefs.getMadhab(context))
 
-        val calculator = PrayerTimeCalculator(lat, lon, method = method, madhab = madhab)
+        // Tanggal dan jam dihitung menurut kota yang dipilih, bukan zona HP.
+        val zona = AdzanPrefs.getZona(context)
+        val calculator = PrayerTimeCalculator(lat, lon, method = method, madhab = madhab, zona = zona)
         val times = calculator.getPrayerTimes()
         val names = listOf("Subuh", "Terbit", "Dzuhur", "Ashar", "Maghrib", "Isya")
         val skipIndices = setOf(PrayerTimeCalculator.SUNRISE)
@@ -72,7 +74,7 @@ object AdzanAlarmScheduler {
         times.forEachIndexed { index, time ->
             if (index in skipIndices) return@forEachIndexed
 
-            val triggerMs = convertToMillis(time, dayOffset = 0)
+            val triggerMs = calculator.keMillis(time)
             if (triggerMs <= nowMs) {
                 Log.d(TAG, "Skip ${names[index]} (${calculator.formatTime(time)} sudah lewat)")
                 return@forEachIndexed
@@ -91,14 +93,14 @@ object AdzanAlarmScheduler {
 
         // Safety net after Isya: immediately arm tomorrow's Subuh in case midnight reschedule is delayed
         if (scheduledCount == 0) {
-            val tomorrowCal = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, 1) }
+            val tomorrowCal = Calendar.getInstance(zona).apply { add(Calendar.DAY_OF_MONTH, 1) }
             calculator.setDate(
                 tomorrowCal.get(Calendar.YEAR),
                 tomorrowCal.get(Calendar.MONTH),
                 tomorrowCal.get(Calendar.DAY_OF_MONTH),
             )
             val tomorrowFajr = calculator.getPrayerTimes()[PrayerTimeCalculator.FAJR]
-            val tomorrowTriggerMs = convertToMillis(tomorrowFajr, dayOffset = 1)
+            val tomorrowTriggerMs = calculator.keMillis(tomorrowFajr)
             if (tomorrowTriggerMs > nowMs &&
                 schedulePrayerAlarm(
                     context,
@@ -116,7 +118,7 @@ object AdzanAlarmScheduler {
             }
         }
 
-        scheduleMidnightReschedule(context, alarmManager, canExact)
+        scheduleMidnightReschedule(context, alarmManager, canExact, zona)
         return ScheduleResult(scheduledCount, nextPrayer, nextTriggerMs, canExact)
     }
 
@@ -167,9 +169,11 @@ object AdzanAlarmScheduler {
         context: Context,
         alarmManager: AlarmManager,
         canExact: Boolean,
+        zona: TimeZone,
     ) {
+        // 00:05 di kota yang dipilih.
         val calendar =
-            Calendar.getInstance().apply {
+            Calendar.getInstance(zona).apply {
                 add(Calendar.DAY_OF_MONTH, 1)
                 set(Calendar.HOUR_OF_DAY, 0)
                 set(Calendar.MINUTE, 5)
@@ -285,21 +289,4 @@ object AdzanAlarmScheduler {
         } else {
             baseFlag
         }
-
-    internal fun convertToMillis(
-        hours: Double,
-        dayOffset: Int = 0,
-    ): Long {
-        val cal =
-            Calendar.getInstance().apply {
-                add(Calendar.DAY_OF_MONTH, dayOffset)
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-        val totalSeconds = (hours * 3600.0).roundToInt()
-        cal.add(Calendar.SECOND, totalSeconds)
-        return cal.timeInMillis
-    }
 }

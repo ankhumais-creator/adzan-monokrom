@@ -3,8 +3,10 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../core/bahasa.dart';
+import '../core/zona.dart';
 
 /// Provider for managing location state
 class LocationProvider extends ChangeNotifier {
@@ -12,11 +14,15 @@ class LocationProvider extends ChangeNotifier {
   String _locationName = t('Mencari lokasi...', 'Finding your location...');
   bool _isLoading = false;
   String? _errorMessage;
+  tz.Location? _zona;
 
   Position? get currentPosition => _currentPosition;
   String get locationName => _locationName;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+
+  /// Zona waktu kota yang dipilih. null = ikut zona HP (lokasi dari GPS).
+  tz.Location? get zona => _zona;
 
   /// Request location permissions
   Future<bool> requestPermissions() async {
@@ -46,6 +52,7 @@ class LocationProvider extends ChangeNotifier {
     );
     _locationName = locationName;
     _errorMessage = null;
+    _zona = zonaDari(latitude, longitude);
     notifyListeners();
   }
 
@@ -84,6 +91,7 @@ class LocationProvider extends ChangeNotifier {
           accuracy: LocationAccuracy.high,
         ),
       );
+      _zona = null;
 
       // Reverse Geocoding
       await _reverseGeocode();

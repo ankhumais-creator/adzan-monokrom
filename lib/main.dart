@@ -8,6 +8,7 @@ import 'package:permission_handler/permission_handler.dart';
 // Core services & Theme
 import 'core/bahasa.dart';
 import 'core/theme/app_theme.dart';
+import 'core/zona.dart';
 import 'services/adzan_channel.dart';
 import 'services/kabar_versi.dart';
 
@@ -239,6 +240,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
           latitude: locationProvider.currentPosition!.latitude,
           longitude: locationProvider.currentPosition!.longitude,
           settings: settings,
+          zona: locationProvider.zona,
         );
 
         // Start timers
@@ -246,6 +248,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
           latitude: locationProvider.currentPosition!.latitude,
           longitude: locationProvider.currentPosition!.longitude,
           settings: settings,
+          zona: locationProvider.zona,
         );
         prayerProvider.startPrayerCheckTimer(settings);
       }
@@ -261,6 +264,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
             latitude: pos.latitude,
             longitude: pos.longitude,
             settings: settings,
+            zona: locationProvider.zona?.name ?? '',
           );
         } else {
           await AdzanChannel.cancelAdzan();
@@ -339,11 +343,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
         latitude: pos.latitude,
         longitude: pos.longitude,
         settings: result,
+        zona: locationProvider.zona,
       );
       prayerProvider.startCountdownTimer(
         latitude: pos.latitude,
         longitude: pos.longitude,
         settings: result,
+        zona: locationProvider.zona,
       );
       prayerProvider.startPrayerCheckTimer(result);
 
@@ -352,6 +358,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
           latitude: pos.latitude,
           longitude: pos.longitude,
           settings: result,
+          zona: locationProvider.zona?.name ?? '',
         );
       } else {
         await AdzanChannel.cancelAdzan();
@@ -543,7 +550,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
             ),
 
             // Prayer Times Footer
-            _buildPrayerTimesFooter(tokens, prayerProvider),
+            _buildPrayerTimesFooter(tokens, locationProvider, prayerProvider),
           ],
         );
       },
@@ -620,6 +627,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     final subtitleText = tokens.isSakura && tokens.phaseLabel.isNotEmpty
         ? '${prayerProvider.hijriDate}${inggris ? '\n' : '  •  '}${tokens.labelSuasana}'
         : prayerProvider.hijriDate;
+    final gayaTanggal = tokens.bodyStyle(
+      color: tokens.textSecondary,
+      fontSize: 11.5,
+      letterSpacing: inggris ? 0.5 : (tokens.isSakura ? 0.6 : 1.5),
+    );
+    final sekarang = DateTime.now();
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -655,15 +668,19 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
                 const SizedBox(height: 4),
                 Text(
                   subtitleText,
-                  style: tokens.bodyStyle(
-                    color: tokens.textSecondary,
-                    fontSize: 11.5,
-                    letterSpacing: inggris ? 0.5 : (tokens.isSakura ? 0.6 : 1.5),
-                  ),
+                  style: gayaTanggal,
                   // Tanggal Hijriah versi Inggris lebih panjang: di layar 360 dp boleh turun baris.
                   maxLines: inggris ? 3 : 1,
                   overflow: TextOverflow.ellipsis,
                 ),
+                // Kota yang dipilih beda jam dari HP.
+                if (bedaJam(locationProvider.zona, sekarang))
+                  Text(
+                    _teksJamSetempat(jamDi(locationProvider.zona, sekarang)),
+                    style: gayaTanggal,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
               ],
             ),
           ),
@@ -813,7 +830,22 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
     );
   }
 
-  Widget _buildPrayerTimesFooter(AppThemeTokens tokens, PrayerProvider prayerProvider) {
+  /// Versi Inggris ikut format jam HP; versi Indonesia tetap 24 jam.
+  DateFormat _formatJam() => inggris && !MediaQuery.alwaysUse24HourFormatOf(context)
+      ? DateFormat('h:mm a', lokal)
+      : DateFormat('HH:mm');
+
+  String _teksJamSetempat(DateTime saat) {
+    // Spasi tak terputus: di layar sempit "PM" tidak turun sendirian.
+    final jam = _formatJam().format(saat).replaceAll(' ', '\u00A0');
+    return t('Jam setempat $jam', 'Local time $jam');
+  }
+
+  Widget _buildPrayerTimesFooter(
+    AppThemeTokens tokens,
+    LocationProvider locationProvider,
+    PrayerProvider prayerProvider,
+  ) {
     if (prayerProvider.prayerTimes == null) return const SizedBox();
 
     final prayers = [
@@ -824,11 +856,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin, Widg
       {'name': 'Ashar', 'time': prayerProvider.prayerTimes!.asr},
       {'name': 'Maghrib', 'time': prayerProvider.prayerTimes!.maghrib},
       {'name': 'Isya', 'time': prayerProvider.prayerTimes!.isha},
-    ];
+    ].map((p) => {'name': p['name']!, 'time': jamDi(locationProvider.zona, p['time'] as DateTime)}).toList();
 
-    // Versi Inggris ikut format jam HP; versi Indonesia tetap 24 jam.
-    final jam12 = inggris && !MediaQuery.alwaysUse24HourFormatOf(context);
-    final formatJam = jam12 ? DateFormat('h:mm a', lokal) : DateFormat('HH:mm');
+    final formatJam = _formatJam();
 
     const itemWidth = 75.0;
     const itemMargin = 8.0;

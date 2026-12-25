@@ -145,6 +145,7 @@ class MainActivity : FlutterActivity() {
                 (call.argument<Number>("adzanVolume"))?.toInt() ?: AdzanPrefs.DEFAULT_VOLUME
             val vibrationEnabled = call.argument<Boolean>("vibrationEnabled") ?: true
             val notificationEnabled = call.argument<Boolean>("notificationEnabled") ?: true
+            val zona = call.argument<String>("zona") ?: ""
 
             AdzanPrefs.saveSettings(
                 context = this,
@@ -156,6 +157,7 @@ class MainActivity : FlutterActivity() {
                 adzanVolume = adzanVolume,
                 vibrationEnabled = vibrationEnabled,
                 notificationEnabled = notificationEnabled,
+                zona = zona,
             )
 
             val scheduleResult = AdzanAlarmScheduler.scheduleAllPrayers(this)

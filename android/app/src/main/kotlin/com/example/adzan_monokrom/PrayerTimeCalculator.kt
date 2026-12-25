@@ -10,6 +10,7 @@ import kotlin.math.atan
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.roundToLong
 import kotlin.math.sin
 import kotlin.math.tan
 
@@ -150,6 +151,7 @@ class PrayerTimeCalculator {
     private var explicitTimeZone: Double? = null
     private var method = METHOD_SINGAPORE
     private var madhab = MADHAB_SHAFI
+    private var zona: TimeZone = TimeZone.getDefault()
     private var date: Calendar = Calendar.getInstance()
 
     constructor(
@@ -171,12 +173,15 @@ class PrayerTimeCalculator {
         longitude: Double,
         method: Int = METHOD_SINGAPORE,
         madhab: Int = MADHAB_SHAFI,
+        zona: TimeZone = TimeZone.getDefault(),
     ) {
         this.latitude = latitude
         this.longitude = longitude
         this.explicitTimeZone = null
         this.method = method.coerceIn(0, METHOD_SPECS.lastIndex)
         this.madhab = madhab
+        this.zona = zona
+        this.date = Calendar.getInstance(zona)
     }
 
     /**
@@ -196,8 +201,7 @@ class PrayerTimeCalculator {
         val year = date.get(Calendar.YEAR)
         val month = date.get(Calendar.MONTH) + 1
         val day = date.get(Calendar.DAY_OF_MONTH)
-        val timeZoneHours =
-            explicitTimeZone ?: (TimeZone.getDefault().getOffset(date.timeInMillis) / MILLIS_PER_HOUR)
+        val timeZoneHours = selisihJam()
 
         val julianDayBase = getJulianDay(year, month, day) - longitude / (DEGREES_PER_HOUR * HOURS_PER_DAY)
         val spec = METHOD_SPECS[method]
@@ -232,6 +236,23 @@ class PrayerTimeCalculator {
             }
 
         return doubleArrayOf(fajr, sunrise, dhuhr, asr, maghrib, isha)
+    }
+
+    /** Selisih jam dari UTC untuk tanggal yang sedang dipakai. */
+    private fun selisihJam(): Double = explicitTimeZone ?: (zona.getOffset(date.timeInMillis) / MILLIS_PER_HOUR)
+
+    /**
+     * Saat sebenarnya dari [jam] hasil [getPrayerTimes] pada tanggal yang sama. Selisih jamnya
+     * dikurangkan lagi, jadi tetap tepat di hari pergantian DST.
+     */
+    fun keMillis(jam: Double): Long {
+        val tengahMalamUtc =
+            Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+                clear()
+                set(date.get(Calendar.YEAR), date.get(Calendar.MONTH), date.get(Calendar.DAY_OF_MONTH))
+            }.timeInMillis
+        val detik = ((jam - selisihJam()) * MINUTES_PER_HOUR * SECONDS_PER_MINUTE).roundToLong()
+        return tengahMalamUtc + detik * 1000L
     }
 
     fun getNextPrayerTime(): Pair<Int, Double> {
@@ -353,7 +374,7 @@ class PrayerTimeCalculator {
     ): Double = Math.toDegrees(atan2(y, x))
 
     private fun getCurrentTime(): Double {
-        val now = Calendar.getInstance()
+        val now = Calendar.getInstance(zona)
         val hours = now.get(Calendar.HOUR_OF_DAY)
         val minutes = now.get(Calendar.MINUTE)
         val seconds = now.get(Calendar.SECOND)

@@ -121,6 +121,7 @@ class AdzanChannel {
     required double latitude,
     required double longitude,
     AppSettings? settings,
+    String zona = '',
   }) async {
     if (kIsWeb) return null;
 
@@ -130,6 +131,7 @@ class AdzanChannel {
       final raw = await _channel.invokeMethod<dynamic>('scheduleAdzan', {
         'latitude': latitude,
         'longitude': longitude,
+        'zona': zona,
         'calculationMethod': effectiveSettings.calculationMethod,
         'madhab': effectiveSettings.madhab,
         'adzanSoundEnabled': effectiveSettings.adzanSoundEnabled,

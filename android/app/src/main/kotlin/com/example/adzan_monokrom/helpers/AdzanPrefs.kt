@@ -3,6 +3,7 @@ package com.example.adzan_monokrom.helpers
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import java.util.TimeZone
 
 object AdzanPrefs {
     private const val PREFS_NAME = "AdzanAppPrefs"
@@ -17,6 +18,7 @@ object AdzanPrefs {
     private const val KEY_ADZAN_VOLUME = "adzan_volume"
     private const val KEY_VIBRATION_ENABLED = "vibration_enabled"
     private const val KEY_NOTIFICATION_ENABLED = "notification_enabled"
+    private const val KEY_ZONA = "zona"
 
     const val DEFAULT_METHOD = "singapore"
     const val DEFAULT_MADHAB = "shafi"
@@ -34,6 +36,7 @@ object AdzanPrefs {
         adzanVolume: Int = DEFAULT_VOLUME,
         vibrationEnabled: Boolean = true,
         notificationEnabled: Boolean = true,
+        zona: String = "",
     ) {
         getPrefs(context).edit {
             putLong(KEY_LAT_BITS, java.lang.Double.doubleToRawLongBits(latitude))
@@ -47,6 +50,7 @@ object AdzanPrefs {
             putInt(KEY_ADZAN_VOLUME, adzanVolume.coerceIn(0, 100))
             putBoolean(KEY_VIBRATION_ENABLED, vibrationEnabled)
             putBoolean(KEY_NOTIFICATION_ENABLED, notificationEnabled)
+            putString(KEY_ZONA, zona)
         }
     }
 
@@ -71,6 +75,14 @@ object AdzanPrefs {
                 lon !in -180.0..180.0
 
         return if (isInvalid) null else Pair(lat, lon)
+    }
+
+    /** Zona kota yang dipilih. Kosong atau tidak dikenal = zona HP. */
+    fun getZona(context: Context): TimeZone {
+        val id = getPrefs(context).getString(KEY_ZONA, "").orEmpty()
+        val zona = TimeZone.getTimeZone(id)
+        // Id asing (termasuk kosong) dibalas GMT, jadi id-nya tidak sama.
+        return if (zona.id == id) zona else TimeZone.getDefault()
     }
 
     fun getCalculationMethod(context: Context): String =

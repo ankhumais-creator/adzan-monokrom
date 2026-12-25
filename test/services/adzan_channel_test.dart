@@ -76,6 +76,7 @@ void main() {
         latitude: -6.2088,
         longitude: 106.8456,
         settings: settings,
+        zona: 'Asia/Jakarta',
       );
 
       expect(result, isNotNull);
@@ -90,6 +91,7 @@ void main() {
       final args = methodCalls.first.arguments as Map<dynamic, dynamic>;
       expect(args['latitude'], -6.2088);
       expect(args['longitude'], 106.8456);
+      expect(args['zona'], 'Asia/Jakarta');
       expect(args['calculationMethod'], 'umm_al_qura');
       expect(args['madhab'], 'hanafi');
       expect(args['adzanSoundEnabled'], false);

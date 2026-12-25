@@ -8,8 +8,10 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:vibration/vibration.dart';
 import 'package:http/http.dart' as http;
 import 'package:hijri/hijri_calendar.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../core/bahasa.dart';
+import '../core/zona.dart';
 import '../models/app_settings.dart';
 
 /// Provider for managing prayer times state
@@ -24,6 +26,7 @@ class PrayerProvider extends ChangeNotifier {
   double _latitude = -6.1751; // Default: Jakarta
   double _longitude = 106.8650;
   AppSettings _activeSettings = AppSettings();
+  tz.Location? _zona; // zona kota; null = zona HP
 
   // Daily verse
   String _dailyVerse = '';
@@ -61,17 +64,24 @@ class PrayerProvider extends ChangeNotifier {
     required double latitude,
     required double longitude,
     required AppSettings settings,
+    tz.Location? zona,
   }) {
     _latitude = latitude;
     _longitude = longitude;
     _activeSettings = settings;
+    _zona = zona;
 
-    final coordinates = Coordinates(latitude, longitude);
-    final params = settings.getCalculationParams();
-    _prayerTimes = PrayerTimes.today(coordinates, params);
+    final sekarang = DateTime.now();
+    _prayerTimes = jadwalPada(
+      lat: latitude,
+      lng: longitude,
+      settings: settings,
+      sekarang: sekarang,
+      zona: zona,
+    );
 
-    _updateNextPrayer(DateTime.now(), latitude, longitude, settings);
-    _calculateHijriDate();
+    _updateNextPrayer(sekarang, latitude, longitude, settings);
+    _calculateHijriDate(sekarang);
 
     notifyListeners();
   }
@@ -101,10 +111,14 @@ class PrayerProvider extends ChangeNotifier {
 
     // If no prayer left today, get tomorrow's Fajr
     if (nextPrayerName.isEmpty) {
-      final tomorrow = DateTime.now().add(const Duration(days: 1));
-      final tomorrowCoords = Coordinates(lat, lng);
-      final params = settings.getCalculationParams();
-      final tomorrowPrayers = PrayerTimes(tomorrowCoords, DateComponents.from(tomorrow), params);
+      final tomorrowPrayers = jadwalPada(
+        lat: lat,
+        lng: lng,
+        settings: settings,
+        sekarang: now,
+        zona: _zona,
+        tambahHari: 1,
+      );
       nextPrayerName = 'Subuh';
       nextTime = tomorrowPrayers.fajr;
     }
@@ -116,7 +130,7 @@ class PrayerProvider extends ChangeNotifier {
     }
   }
 
-  void _calculateHijriDate() {
+  void _calculateHijriDate(DateTime sekarang) {
     final hijriMonths = [
       'Muharram',
       'Safar',
@@ -132,16 +146,18 @@ class PrayerProvider extends ChangeNotifier {
       t('Dzulhijjah', 'Dhu al-Hijjah'),
     ];
     final tahun = t('H', 'AH');
+    // Tanggal di kota itu, bukan tanggal HP.
+    final kota = jamDi(_zona, sekarang);
+    final hari = DateTime(kota.year, kota.month, kota.day);
 
     try {
-      final hijri = HijriCalendar.now();
+      final hijri = HijriCalendar.fromDate(hari);
       final monthIndex = (hijri.hMonth - 1).clamp(0, 11);
       _hijriDate = '${hijri.hDay} ${hijriMonths[monthIndex]} ${hijri.hYear} $tahun';
     } catch (e) {
       // Fallback to simple calculation if library fails
-      final now = DateTime.now();
       final hijriEpoch = DateTime(622, 7, 16);
-      final daysSinceHijri = now.difference(hijriEpoch).inDays;
+      final daysSinceHijri = hari.difference(hijriEpoch).inDays;
       final hijriYear = (daysSinceHijri / 354.36667).floor();
       final hijriMonth = ((daysSinceHijri % 354.36667) / 29.53).floor() + 1;
       final hijriDay = ((daysSinceHijri % 354.36667) % 29.53).floor() + 1;
@@ -155,10 +171,12 @@ class PrayerProvider extends ChangeNotifier {
     required double latitude,
     required double longitude,
     required AppSettings settings,
+    tz.Location? zona,
   }) {
     _latitude = latitude;
     _longitude = longitude;
     _activeSettings = settings;
+    _zona = zona;
 
     _countdownTimer?.cancel();
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -171,6 +189,7 @@ class PrayerProvider extends ChangeNotifier {
             latitude: _latitude,
             longitude: _longitude,
             settings: _activeSettings,
+            zona: _zona,
           );
         }
 

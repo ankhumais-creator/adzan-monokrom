@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Harus sama dengan `version` di pubspec.yaml (dijaga oleh tes).
-const String versiAplikasi = '1.1.0';
+const String versiAplikasi = '1.1.1';
 
 const String _alamatVersi = 'https://kodokapp.com/downloads/versi.json';
 
